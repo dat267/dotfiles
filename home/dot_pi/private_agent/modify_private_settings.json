@@ -47,17 +47,10 @@ chezmoi:modify-template
 {{- $_ := setValueAtPath "fullscreenScrollbar" "auto" $current }}
 {{- $_ := setValueAtPath "outputPad" 1 $current }}
 {{- $_ := setValueAtPath "editorPaddingX" 1 $current }}
-{{- /* Scope startup selection and model cycling to the latest selected families.
-     Case-insensitive globstars match across providers and nested model IDs.
-     A single star cannot cross slashes in Command Code's vendor/model IDs. */}}
-{{- $_ := setValueAtPath "enabledModels" (list
-    "**/deepseek-v4.1-flash"
-    "deepseek/deepseek-flash"
-    "**/glm-5.3-flash"
-    "**/gpt-6-luna"
-    "**/qwen3.8-flash"
-    "**/mimo-v2.6*"
-) $current }}
+{{- /* enabledModels is unmanaged: pi then offers every model its catalogs and
+     the providers declare. A modify template only merges, so the key is evicted
+     to drop the glob list an earlier apply wrote. */}}
+{{- $_ := unset $current "enabledModels" }}
 {{- /* Use Pi's built-in compaction token defaults. Remove only the previous
      global token settings, preserving enabled and any per-model overrides. */}}
 {{- if hasKey $current "compaction" }}

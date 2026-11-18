@@ -76,3 +76,24 @@ class PiSettingsTest(unittest.TestCase):
                     rendered = render(settings)
                     self.assertEqual(rendered.get("packages"), expected)
                     self.assertEqual(render(rendered), rendered)
+
+    def test_enabled_models_is_evicted_so_pi_offers_every_model(self):
+        repo = _loader.SOURCE
+        template = repo / "dot_pi/private_agent/modify_private_settings.json"
+        cases = [
+            ({"showHardwareCursor": True}, None),
+            ({"enabledModels": ["**/deepseek-v4.1-flash"], "showHardwareCursor": True}, None),
+        ]
+        with tempfile.TemporaryDirectory() as temp:
+            for settings, unexpected in cases:
+                with self.subTest(settings=settings):
+                    result = subprocess.run(
+                        [shutil.which("chezmoi"), "--source", temp,
+                         "--destination", temp, "--config", str(Path(temp) / "chezmoi.toml"),
+                         "execute-template", "--with-stdin", "--file", str(template)],
+                        input=json.dumps(settings), capture_output=True, text=True,
+                        timeout=10, check=True,
+                    )
+                    rendered = json.loads(result.stdout.removeprefix("chezmoi:modify-template"))
+                    self.assertEqual(rendered.get("enabledModels"), unexpected)
+                    self.assertTrue(rendered["showHardwareCursor"], "other keys survive the eviction")
