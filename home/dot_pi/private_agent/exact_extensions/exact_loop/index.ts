@@ -18,7 +18,7 @@
  */
 
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { Type, type Static } from "typebox";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import {
@@ -30,8 +30,16 @@ import {
 } from "./schedule.ts";
 import { type Job, Scheduler, UNSCHEDULED_NOTE, createdMessage } from "./scheduler.ts";
 
-/** The durable job file, relative to the project. */
-const DURABLE_FILE = join(".claude", "scheduled_tasks.json");
+/**
+ * Where durable jobs live: with pi's own per-project state, never in the
+ * checkout. The directory names mirror pi's session directories
+ * (`sessions/--home-me-project--/`), so a project's jobs and its sessions sit
+ * side by side and a repository stays free of runtime state.
+ */
+export function durablePath(cwd: string): string {
+	const slug = `--${cwd.replace(/^[/\\]/, "").replace(/[/\\:]/g, "-")}--`;
+	return join(getAgentDir(), "scheduled-tasks", `${slug}.json`);
+}
 
 type AddArgs = Static<typeof addSchema>;
 type RemoveArgs = Static<typeof removeSchema>;
@@ -41,7 +49,7 @@ const addSchema = Type.Object({
 	cron: Type.String({ description: "5-field cron in local time, e.g. \"*/5 * * * *\" or \"0 9 * * 1-5\"." }),
 	prompt: Type.String({ description: "The prompt to enqueue when the job fires." }),
 	recurring: Type.Optional(Type.Boolean({ default: true, description: "Recurring until cancelled, or fire once and delete." })),
-	durable: Type.Optional(Type.Boolean({ default: false, description: "Persist to .claude/scheduled_tasks.json so it survives a restart." })),
+	durable: Type.Optional(Type.Boolean({ default: false, description: "Persist with the agent state, under ~/.pi/agent/scheduled-tasks/, so it survives a restart." })),
 });
 
 const removeSchema = Type.Object({
@@ -57,7 +65,7 @@ const wakeupSchema = Type.Object({
 /** The durable file's jobs, tolerant of a missing or malformed file. */
 async function readDurable(cwd: string): Promise<Job[]> {
 	try {
-		const parsed: unknown = JSON.parse(await readFile(join(cwd, DURABLE_FILE), "utf8"));
+		const parsed: unknown = JSON.parse(await readFile(durablePath(cwd), "utf8"));
 		if (!Array.isArray(parsed)) return [];
 		return parsed.filter((job): job is Job =>
 			job !== null && typeof job === "object" && typeof (job as Job).id === "string" && typeof (job as Job).cron === "string",
@@ -74,12 +82,12 @@ async function readDurable(cwd: string): Promise<Job[]> {
  * empty `scheduled_tasks.json` would look like state the user has to manage.
  */
 async function writeDurable(cwd: string, jobs: readonly Job[]): Promise<void> {
-	const path = join(cwd, DURABLE_FILE);
+	const path = durablePath(cwd);
 	if (jobs.length === 0) {
 		await rm(path, { force: true });
 		return;
 	}
-	await mkdir(join(cwd, ".claude"), { recursive: true });
+	await mkdir(dirname(path), { recursive: true });
 	await writeFile(path, `${JSON.stringify(jobs, null, 2)}\n`, "utf8");
 }
 
@@ -259,8 +267,7 @@ export function registerLoop(pi: ExtensionAPI): void {
 		// Report restored jobs at launch rather than leaving the user to
 		// discover them.
 		if (!scheduler || scheduler.jobs.length === 0) return;
-		ctx.ui.notify(`${String(scheduler.jobs.length)} scheduled job(s) restored from ${DURABLE_FILE}. ${UNSCHEDULED_NOTE}`, "info");
-		void getAgentDir();
+		ctx.ui.notify(`${String(scheduler.jobs.length)} scheduled job(s) restored from ${durablePath(projectDir)}. ${UNSCHEDULED_NOTE}`, "info");
 	});
 }
 

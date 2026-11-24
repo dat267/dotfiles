@@ -1,17 +1,22 @@
 import { describe, it } from "node:test";
 import * as assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { registerLoop } from "./index.ts";
+import { dirname, join } from "node:path";
+import { durablePath, registerLoop } from "./index.ts";
 import { makeFakePi } from "../testlib/fake-pi.ts";
 import { tempDir } from "../testlib/temp-dir.ts";
+
+// Redirect the agent state before anything reads it: getAgentDir() honours this
+// variable per call, so the suite writes its durable files into a temp dir
+// instead of the developer's ~/.pi/agent.
+process.env.PI_CODING_AGENT_DIR = tempDir("loop-agent-");
 
 /** A fake whose session is started in a temp project directory. */
 async function setup(options: { entries?: unknown[]; durable?: unknown } = {}) {
 	const cwd = tempDir("loop-cwd-");
 	if (options.durable !== undefined) {
-		mkdirSync(join(cwd, ".claude"), { recursive: true });
-		writeFileSync(join(cwd, ".claude", "scheduled_tasks.json"), JSON.stringify(options.durable));
+		mkdirSync(dirname(durablePath(cwd)), { recursive: true });
+		writeFileSync(durablePath(cwd), JSON.stringify(options.durable));
 	}
 	const fake = makeFakePi({ entries: options.entries });
 	fake.ctx.cwd = cwd;
@@ -25,11 +30,24 @@ const sent = (fake: ReturnType<typeof makeFakePi>) =>
 
 const durableFile = (cwd: string) => {
 	try {
-		return JSON.parse(readFileSync(join(cwd, ".claude", "scheduled_tasks.json"), "utf8")) as unknown[];
+		return JSON.parse(readFileSync(durablePath(cwd), "utf8")) as unknown[];
 	} catch {
 		return undefined;
 	}
 };
+
+void describe("durablePath", () => {
+	it("keeps jobs with the agent state, outside the checkout", () => {
+		const path = durablePath("/home/me/project");
+		assert.ok(path.endsWith(join("scheduled-tasks", "--home-me-project--.json")), path);
+		assert.ok(!path.includes(join("project", ".claude")), "never inside the project");
+	});
+
+	it("gives one file per project, and a distinct one per sibling", () => {
+		assert.notEqual(durablePath("/home/me/a"), durablePath("/home/me/b"));
+		assert.notEqual(durablePath("/home/me/a"), durablePath("/home/me/a-b"));
+	});
+});
 
 void describe("registration", () => {
 	it("registers /loop and the three tools", async () => {
@@ -125,7 +143,7 @@ void describe("loop_schedule", () => {
 			durable: true,
 		});
 		const stored = durableFile(cwd);
-		assert.ok(Array.isArray(stored) && stored.length === 1, "written to .claude/scheduled_tasks.json");
+		assert.ok(Array.isArray(stored) && stored.length === 1, "written to the agent state, not the checkout");
 		const { fake: restarted } = await setup({ durable: stored });
 		await restarted.runCommand("loop", "list");
 		assert.match(restarted.calls.notifies.at(-1)?.message ?? "", /0 9 \* \* \*/);
@@ -139,8 +157,8 @@ void describe("loop_schedule", () => {
 
 	it("survives a malformed durable file instead of crashing", async () => {
 		const cwd = tempDir("loop-cwd-");
-		mkdirSync(join(cwd, ".claude"), { recursive: true });
-		writeFileSync(join(cwd, ".claude", "scheduled_tasks.json"), "{not json");
+		mkdirSync(dirname(durablePath(cwd)), { recursive: true });
+		writeFileSync(durablePath(cwd), "{not json");
 		const fake = makeFakePi();
 		fake.ctx.cwd = cwd;
 		registerLoop(fake.pi);
