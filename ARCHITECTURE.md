@@ -24,6 +24,8 @@ Linux, Windows, and Android (Termux) share most of the configuration. Templates 
 
 The extensions register the Command Code, ClinePass and hyper providers, sync each session onto the default model, draw the footer, push a notification when Pi settles, shorten compaction for DeepSeek models by replaying the previous provider request so the server's prefix cache covers the history, turn tools on and off from inside the TUI with `/tools`, and schedule prompt loops with `/loop` on a five-field cron plus a self-paced wakeup tool.
 
+Each provider keeps its models in a static catalog under `exact_providers/`, because pi starts with `allowNetwork=false` and a `fetchModels` overlay would restore stale entries from the models store. `tools/pi_provider_catalog.py` refreshes those catalogs from the upstream sources and preserves the curation each file carries: display names, order, and an exclusion set that keeps a served but plan-gated or dominated model out of `buildModels()`.
+
 `modify_private_settings.json` merges the managed settings into `settings.json` instead of replacing it, so settings Pi or the user wrote survive, and keeps the file at 0600, the mode Pi writes. `models.json` is not managed: every model keeps the context window its provider catalog advertises.
 
 The `flat` theme is the default: it paints no panel backgrounds and is written in 256-color indices and terminal defaults, so it follows the terminal's palette. `system` is still selectable.

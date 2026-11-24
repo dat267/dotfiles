@@ -25,7 +25,7 @@ The repo root is not the chezmoi source root. `.chezmoiroot` names `home/`, so o
 ```
 home/      chezmoi source root: every deployed file, the hooks, and chezmoi's own .chezmoi* files
 tests/     Python tests: scripts/ covers the exact_py scripts and tools/, repo/ covers the profile, hooks, and configs; _loader.py locates the repo and imports scripts
-tools/     dev-only scripts run from the repo: pi_lint_extensions.py, hyper_catalog.py
+tools/     dev-only scripts run from the repo: pi_lint_extensions.py, pi_provider_catalog.py
 .github/   the Windows CI workflow
 ```
 
@@ -100,8 +100,11 @@ chezmoi apply --force <target-path>           # targeted deploy; a full apply is
 python3 script.py --help                      # verify a new CLI script parses
 python3 -m unittest discover -s tests         # from repo root
 tools/pi_lint_extensions.py                   # --dir <name> lints one extension
+tools/pi_provider_catalog.py                  # refresh the provider model catalogs
 node --test                                   # per extension dir: runs every *.test.ts (Node >= 24)
 ```
+
+The three provider catalogs under `exact_extensions/exact_providers/` are static: pi starts with `allowNetwork=false`, so a `fetchModels` overlay would only restore stale entries. `tools/pi_provider_catalog.py --check` reports drift against the upstream sources and exits 1; without `--check` it rewrites the CATALOG arrays, keeping each file's curated display names, order, and exclusions. hyper publishes everything it needs at `/v1/models`; Command Code publishes only ids and context windows, so effort levels come from the command-code bundle's embedded catalog and vision flags and output caps from models.dev. A served model no source prices is reported and left written as is, never guessed. `--offline` reads the cached responses.
 
 A test module imports `_loader` from `tests/`, so running one directly fails at import: tests run only through `discover`.
 
@@ -110,6 +113,7 @@ A test that needs a temporary directory calls `_loader.tempdir()` (Python) or `t
 Before reporting done, run the checks for the area you changed:
 
 - `exact_py`, `tools/`, the shell profile, hooks, or Pi and Yazi config: the Python tests.
+- Provider catalogs: `tools/pi_provider_catalog.py --check`, then the extension tests.
 - Extensions: `tools/pi_lint_extensions.py`, then `node --test`. `node --test` alone does not typecheck.
 - Config: `chezmoi diff`.
 
