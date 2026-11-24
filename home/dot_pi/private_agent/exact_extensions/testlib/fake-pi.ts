@@ -31,6 +31,8 @@ export interface FakePiOptions {
 	confirmResult?: boolean;
 	/** ctx.hasPendingMessages() — queued user input awaiting delivery. */
 	hasPendingMessages?: boolean;
+	/** Metadata pi.getAllTools() reports: name, exposure, sourceInfo, ... */
+	tools?: Array<{ name: string; exposure?: string; [key: string]: unknown }>;
 }
 
 export interface FakePi {
@@ -111,6 +113,7 @@ export function makeFakePi(options: FakePiOptions = {}): FakePi {
 			all.push({ kind: "messageRenderer", customType, fn });
 		},
 		getActiveTools: () => [...activeTools],
+		getAllTools: () => options.tools ?? [],
 		setActiveTools: (names: string[]) => {
 			activeTools = [...names];
 			all.push({ kind: "setActiveTools", names });
