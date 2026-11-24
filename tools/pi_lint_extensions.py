@@ -167,6 +167,11 @@ def ensure_deps(ext_dir, pi_pkg):
 	if not types.is_dir():
 		types = pi_pkg.parents[1] / "@types" / "node"
 	changed |= ensure_symlink(nm / "@types" / "node", types)
+	# Tool parameter schemas import `Type` from typebox, which the release
+	# hoists beside the pi package rather than under it.
+	typebox = pi_pkg.parents[1] / "typebox"
+	if typebox.is_dir():
+		changed |= ensure_symlink(nm / "typebox", typebox)
 	changed |= prune_dangling(nm / "@earendil-works")
 	changed |= prune_dangling(nm / "@types")
 	return changed

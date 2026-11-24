@@ -43,6 +43,8 @@ export interface FakePi {
 	calls: {
 		entries: Array<{ entryType: string; data: unknown }>;
 		messages: Array<{ message: unknown; opts: unknown }>;
+		/** pi.sendUserMessage() calls: a real user message, not a custom one. */
+		userMessages: Array<{ message: unknown; opts: unknown }>;
 		notifies: Array<{ message: string; level?: string }>;
 		confirms: Array<{ title: string; message?: string }>;
 		modelChanges: FakeModel[];
@@ -71,6 +73,7 @@ export function makeFakePi(options: FakePiOptions = {}): FakePi {
 	const calls = {
 		entries: [] as Array<{ entryType: string; data: unknown }>,
 		messages: [] as Array<{ message: unknown; opts: unknown }>,
+		userMessages: [] as Array<{ message: unknown; opts: unknown }>,
 		notifies: [] as Array<{ message: string; level?: string }>,
 		confirms: [] as Array<{ title: string; message?: string }>,
 		modelChanges: [] as FakeModel[],
@@ -116,6 +119,11 @@ export function makeFakePi(options: FakePiOptions = {}): FakePi {
 		},
 		getActiveTools: () => [...activeTools],
 		getAllTools: () => options.tools ?? [],
+		sendUserMessage: (content: unknown, opts?: unknown) => {
+			const record = { kind: "sendUserMessage", message: content, opts };
+			all.push(record);
+			calls.userMessages.push(record);
+		},
 		setActiveTools: (names: string[]) => {
 			activeTools = [...names];
 			all.push({ kind: "setActiveTools", names });
