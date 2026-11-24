@@ -33,6 +33,8 @@ export interface FakePiOptions {
 	hasPendingMessages?: boolean;
 	/** Metadata pi.getAllTools() reports: name, exposure, sourceInfo, ... */
 	tools?: Array<{ name: string; exposure?: string; [key: string]: unknown }>;
+	/** pi's selection before the extension touches it (defaultTools included). */
+	activeTools?: string[];
 }
 
 export interface FakePi {
@@ -58,7 +60,7 @@ export interface FakePi {
 }
 
 export function makeFakePi(options: FakePiOptions = {}): FakePi {
-	let activeTools: string[] = [];
+	let activeTools: string[] = options.activeTools ?? [];
 	const all: Array<{ kind: string; [k: string]: unknown }> = [];
 	const catalog = options.catalog ?? [];
 	const readyAt = Date.now() + (options.availableAfterMs ?? 0);

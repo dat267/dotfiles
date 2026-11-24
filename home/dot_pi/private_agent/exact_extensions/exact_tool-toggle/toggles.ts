@@ -1,17 +1,32 @@
 /**
  * Tool-toggle state: which tools the model may call, and how it is remembered.
  *
+ * What is stored is a pair of deltas against pi's own selection, not a whole
+ * set. That matters because pi leaves some registered tools inactive for a
+ * reason: `powershell` is offered only on native Windows, and `codemode` and
+ * `tool_search` start inactive. A full set written on one machine would turn
+ * those on when the session is reopened on another, and would switch off a
+ * tool added by a later release.
+ *
  * Pure functions only, so the branch and toggle semantics are testable without
  * a terminal. index.ts wires them to pi.
  */
 
-/** The custom entry an apply of the dialog writes. */
+/** The custom entry the dialog writes. */
 export const ENTRY_TYPE = "tool-toggle";
 
 export interface ToolLike {
 	name: string;
 	exposure?: string;
 }
+
+/** Names the user turned on or off, relative to pi's selection. */
+export interface Deltas {
+	enabled: Set<string>;
+	disabled: Set<string>;
+}
+
+export const NO_DELTAS: Deltas = { enabled: new Set(), disabled: new Set() };
 
 /**
  * The tools the dialog can offer.
@@ -24,62 +39,71 @@ export function toggleableTools<T extends ToolLike>(tools: readonly T[]): T[] {
 	return tools.filter((tool) => tool.exposure !== "hidden");
 }
 
-/**
- * The names to activate: every toggleable tool minus the disabled ones.
- *
- * The disabled set is stored rather than the enabled set on purpose. A tool
- * added by a later release or a newly installed extension is then active by
- * default instead of silently off because it was missing when the set was
- * written.
- */
-export function activeNames(tools: readonly ToolLike[], disabled: Iterable<string>): string[] {
-	const off = new Set(disabled);
+/** The tools to activate: pi's selection with the user's deltas applied. */
+export function selectionFrom(
+	tools: readonly ToolLike[],
+	base: Iterable<string>,
+	deltas: Deltas = NO_DELTAS,
+): string[] {
+	const selected = new Set(base);
+	for (const name of deltas.enabled) selected.add(name);
+	for (const name of deltas.disabled) selected.delete(name);
 	return toggleableTools(tools)
 		.map((tool) => tool.name)
-		.filter((name) => !off.has(name));
+		.filter((name) => selected.has(name));
 }
 
-/** The disabled set after flipping `name` to `enabled`. */
-export function withToggle(
-	disabled: ReadonlySet<string>,
-	name: string,
-	enabled: boolean,
-): Set<string> {
-	const next = new Set(disabled);
-	if (enabled) next.delete(name);
-	else next.add(name);
-	return next;
+/** The deltas after setting `name` to on or off; the input is not mutated. */
+export function toggleDelta(deltas: Deltas, name: string, on: boolean): Deltas {
+	const enabled = new Set(deltas.enabled);
+	const disabled = new Set(deltas.disabled);
+	(enabled.delete(name), disabled.delete(name));
+	if (on) enabled.add(name);
+	else disabled.add(name);
+	return { enabled, disabled };
+}
+
+/** The names a given selection leaves out, for rendering the dialog. */
+export function disabledNames(tools: readonly ToolLike[], selection: Iterable<string>): Set<string> {
+	const on = new Set(selection);
+	return new Set(toggleableTools(tools).map((tool) => tool.name).filter((name) => !on.has(name)));
 }
 
 /**
- * The disabled set from the most recent entry on this branch, if any.
+ * The deltas from the most recent entry on this branch, if any.
  *
  * Branch-relative, so navigating the session tree restores what that point in
- * history had. Entries with a malformed payload are ignored rather than
- * trusted; a foreign customType is not ours to read.
+ * history had. A malformed payload is ignored rather than trusted, and an
+ * entry from before both lists existed counts as no entry.
  */
-export function savedDisabled(entries: readonly unknown[]): string[] | undefined {
-	let saved: string[] | undefined;
+export function savedDeltas(entries: readonly unknown[]): Deltas | undefined {
+	let saved: Deltas | undefined;
 	for (const entry of entries) {
 		if (entry === null || typeof entry !== "object") continue;
 		const candidate = entry as { type?: unknown; customType?: unknown; data?: unknown };
 		if (candidate.type !== "custom" || candidate.customType !== ENTRY_TYPE) continue;
-		const data = candidate.data as { disabled?: unknown } | undefined;
-		if (!data || !Array.isArray(data.disabled)) continue;
-		saved = data.disabled.filter((name): name is string => typeof name === "string");
+		const data = candidate.data as { enabled?: unknown; disabled?: unknown } | undefined;
+		if (!data) continue;
+		const names = (value: unknown) =>
+			Array.isArray(value) ? value.filter((name): name is string => typeof name === "string") : undefined;
+		const enabled = names(data.enabled) ?? [];
+		const disabled = names(data.disabled);
+		if (disabled === undefined) continue;
+		saved = { enabled: new Set(enabled), disabled: new Set(disabled) };
 	}
 	return saved;
 }
 
-/** The items the dialog shows for `tools`, given the current disabled set. */
+/** The items the dialog shows, given the selection currently in force. */
 export function settingsItems(
 	tools: readonly ToolLike[],
-	disabled: ReadonlySet<string>,
+	selection: Iterable<string>,
 ): Array<{ id: string; label: string; currentValue: string; values: string[] }> {
+	const off = disabledNames(tools, selection);
 	return toggleableTools(tools).map((tool) => ({
 		id: tool.name,
 		label: tool.name,
-		currentValue: disabled.has(tool.name) ? "disabled" : "enabled",
+		currentValue: off.has(tool.name) ? "disabled" : "enabled",
 		values: ["enabled", "disabled"],
 	}));
 }

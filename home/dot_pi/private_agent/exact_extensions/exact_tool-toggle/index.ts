@@ -3,50 +3,72 @@
  *
  * The active set is what pi declares to the model on the next request, so
  * toggling here changes what the model can call without editing settings or
- * restarting the session. The choice is written to the session as a custom
+ * restarting the session. The change is written to the session as a custom
  * entry, so resuming that session, or navigating back to that point in the
  * tree, brings it back.
  *
- * What is stored is the *disabled* set: a tool that arrives with a later
- * release or a newly installed extension then starts enabled, instead of being
- * off because it was absent when the set was written. With no entry on the
- * branch, pi's own selection stands, including the defaultTools setting.
+ * Only the user's own flips are stored, as deltas against pi's selection. A
+ * tool pi leaves inactive, such as `powershell` off native Windows, therefore
+ * stays off across a reopen, and a tool added by a later release keeps pi's
+ * default instead of one recorded here.
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getSettingsListTheme } from "@earendil-works/pi-coding-agent";
 import { Container, type SettingItem, SettingsList } from "@earendil-works/pi-tui";
 import {
-	activeNames,
+	type Deltas,
 	ENTRY_TYPE,
-	savedDisabled,
+	NO_DELTAS,
+	savedDeltas,
+	selectionFrom,
 	settingsItems,
 	toggleableTools,
-	withToggle,
+	toggleDelta,
 } from "./toggles.ts";
 
 const MAX_VISIBLE = 15;
 
 export function registerToolToggle(pi: ExtensionAPI): void {
-	let disabled = new Set<string>();
+	// Undefined means pi's own selection is authoritative: nothing saved on this
+	// branch, so the defaultTools setting and pi's platform defaults decide.
+	let deltas: Deltas | undefined;
+	// pi's selection before this extension writes anything. Captured once,
+	// because getActiveTools() reports our own output after that: re-reading it
+	// would drop a tool this session turned off and keep a tool it turned on.
+	let base: string[] | undefined;
+
+	function baseSelection(): string[] {
+		base ??= pi.getActiveTools();
+		return base;
+	}
+
+	/** The selection in force right now. */
+	function currentSelection(): string[] {
+		return selectionFrom(pi.getAllTools(), baseSelection(), deltas ?? NO_DELTAS);
+	}
 
 	/** Push the current selection to pi, which declares it on the next request. */
 	function apply(): void {
-		pi.setActiveTools(activeNames(pi.getAllTools(), disabled));
+		pi.setActiveTools(currentSelection());
 	}
 
 	function persist(): void {
-		pi.appendEntry(ENTRY_TYPE, { disabled: [...disabled].sort() });
+		const state = deltas ?? NO_DELTAS;
+		pi.appendEntry(ENTRY_TYPE, {
+			enabled: [...state.enabled].sort(),
+			disabled: [...state.disabled].sort(),
+		});
 	}
 
 	/**
-	 * Adopt the branch's saved selection. Returns false when the branch has
-	 * none, in which case pi's own default selection is left untouched.
+	 * Adopt the branch's saved deltas. Returns false when the branch has none,
+	 * in which case pi's own default selection is left untouched.
 	 */
 	function restore(ctx: ExtensionContext): boolean {
-		const saved = savedDisabled(ctx.sessionManager.getBranch());
+		const saved = savedDeltas(ctx.sessionManager.getBranch());
 		if (saved === undefined) return false;
-		disabled = new Set(saved);
+		deltas = saved;
 		apply();
 		return true;
 	}
@@ -64,9 +86,10 @@ export function registerToolToggle(pi: ExtensionAPI): void {
 				ctx.ui.notify("No tools to toggle.", "warning");
 				return;
 			}
+			const shown = currentSelection();
 
 			await ctx.ui.custom<void>((tui, theme, _keybindings, done) => {
-				const items: SettingItem[] = settingsItems(tools, disabled).map((item) => ({
+				const items: SettingItem[] = settingsItems(tools, shown).map((item) => ({
 					...item,
 					description: describe(tools.find((tool) => tool.name === item.id)),
 				}));
@@ -82,7 +105,7 @@ export function registerToolToggle(pi: ExtensionAPI): void {
 					Math.min(items.length + 2, MAX_VISIBLE),
 					getSettingsListTheme(),
 					(id, value) => {
-						disabled = withToggle(disabled, id, value === "enabled");
+						deltas = toggleDelta(deltas ?? NO_DELTAS, id, value === "enabled");
 						apply();
 						persist();
 					},
