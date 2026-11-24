@@ -14,7 +14,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { getSettingsListTheme } from "@earendil-works/pi-coding-agent";
+import { DynamicBorder, getSettingsListTheme } from "@earendil-works/pi-coding-agent";
 import { Container, type SettingItem, SettingsList } from "@earendil-works/pi-tui";
 import {
 	type Deltas,
@@ -119,7 +119,10 @@ export function registerToolToggle(pi: ExtensionAPI): void {
 					// a bound key fell through to the transcript.
 					{ enableSearch: true },
 				);
+				// Rules above and below the list, as /settings draws them.
+				container.addChild(new DynamicBorder((text) => theme.fg("border", text)));
 				container.addChild(list);
+				container.addChild(new DynamicBorder((text) => theme.fg("border", text)));
 
 				return {
 					// PageUp/PageDown page the list instead of the transcript.

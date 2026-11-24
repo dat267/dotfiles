@@ -110,6 +110,17 @@ void describe("tool-toggle registration", () => {
 		assert.doesNotMatch(rendered, /secret/, "a hidden tool is not offered");
 	});
 
+	void it("frames the tool list with a rule above and below, as /settings does", async () => {
+		const { fake, component } = setup();
+		await fake.runCommand("tools");
+		const lines = plain(component().render(80)).split("\n");
+		const rules = lines.flatMap((line, index) => (/^─+$/.test(line.trimEnd()) ? [index] : []));
+		assert.equal(rules.length, 2, "exactly one rule above and one below the list");
+		const first = lines.findIndex((line) => /\bread\b/.test(line));
+		const last = lines.findIndex((line) => /\bpowershell\b/.test(line));
+		assert.ok(rules[0]! < first && rules[1]! > last, "the rules bracket the rows");
+	});
+
 	it("filters the list as the user types", async () => {
 		const { fake, component } = setup();
 		await fake.runCommand("tools");
