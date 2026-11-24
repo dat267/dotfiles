@@ -110,6 +110,40 @@ void describe("tool-toggle registration", () => {
 		assert.doesNotMatch(rendered, /secret/, "a hidden tool is not offered");
 	});
 
+	it("filters the list as the user types", async () => {
+		const { fake, component } = setup();
+		await fake.runCommand("tools");
+		assert.match(plain(component().render(80)), /bash/, "every tool is listed first");
+		component().handleInput("p");
+		component().handleInput("o");
+		component().handleInput("w");
+		const filtered = plain(component().render(80));
+		assert.match(filtered, /powershell/, "the match stays");
+		assert.doesNotMatch(filtered, /\bbash\b/, "the rest is filtered out");
+		assert.match(filtered, /Type to filter/, "the hint says typing filters");
+	});
+
+	it("toggles the filtered tool, not the first one in the unfiltered list", async () => {
+		const { fake, component } = setup();
+		await fake.runCommand("tools");
+		// "echo" narrows the list to one entry; Enter confirms it. Space cannot
+		// do it here because with a query typed it is a character, not a
+		// selection key, so it stays usable in a filter.
+		for (const char of "echo") component().handleInput(char);
+		component().handleInput("\r");
+		// powershell was never in pi's selection, so it stays out either way.
+		assert.deepEqual(active(fake), [["read", "bash"]]);
+		assert.deepEqual(saved(fake), [{ enabled: [], disabled: ["echo"] }]);
+	});
+
+	it("keeps a space from typing once the query is empty", async () => {
+		const { fake, component } = setup();
+		await fake.runCommand("tools");
+		// No query: space still toggles, as before filtering existed.
+		component().handleInput(" ");
+		assert.deepEqual(active(fake), [["bash", "echo"]]);
+	});
+
 	void it("shows pi's own inactive tools as disabled before any toggle", async () => {
 		const { fake, component } = setup();
 		await fake.runCommand("tools");

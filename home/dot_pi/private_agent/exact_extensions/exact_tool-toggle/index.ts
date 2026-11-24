@@ -96,7 +96,11 @@ export function registerToolToggle(pi: ExtensionAPI): void {
 
 				const container = new Container();
 				container.addChild({
-					render: () => [theme.fg("accent", theme.bold("Tools")), ""],
+					render: () => [
+						theme.fg("accent", theme.bold("Tools")),
+						theme.fg("dim", "Type to filter, Enter/Space toggles, Esc closes"),
+						"",
+					],
 					invalidate: () => {},
 				});
 
@@ -110,6 +114,10 @@ export function registerToolToggle(pi: ExtensionAPI): void {
 						persist();
 					},
 					() => done(),
+					// Typing filters the list (fuzzy, on the tool name). Without it a
+					// session with many tools needed scrolling, and every keystroke but
+					// a bound key fell through to the transcript.
+					{ enableSearch: true },
 				);
 				container.addChild(list);
 
