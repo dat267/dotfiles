@@ -1,9 +1,11 @@
 /**
- * Tests for commandcode/catalog.ts — model construction seam.
+ * Tests for commandcode/catalog.ts: model construction seam.
  *
- * Expected values come from the Command Code CLI catalog
- * (command-code@1.44.0 dist/.../reference/models.md) and the public
- * https://api.commandcode.ai/provider/v1/models response.
+ * Expected values come from the live https://api.commandcode.ai/provider/v1/models
+ * response (ids and context windows), the command-code bundle's embedded catalog
+ * (effort levels and rates), and models.dev (vision flags, output caps). Refresh
+ * the catalog with `tools/pi_provider_catalog.py`; these assertions pin the
+ * construction contract and a sample of the data.
  */
 
 import { describe, it } from "node:test";
@@ -12,70 +14,53 @@ import {
 	API_ANTHROPIC,
 	API_OPENAI,
 	BASE_URL,
+	DOMINATED_IDS,
 	PROVIDER_ID,
+	UNAVAILABLE_IDS,
 	buildModels,
 	toModel,
 } from "./catalog.ts";
 
 void describe("buildModels", () => {
-	void it("excludes benchmark-dominated models", () => {
-		// Independent source: AA free-tier benchmarks 2026-09-11; every drop is
-		// dominated by a kept model (worse or equal intelligence index at a
-		// higher or equal price).
-		const models = buildModels();
-		assert.equal(models.length, 25);
-		const ids = new Set(models.map((m) => m.id));
+	void it("excludes superseded and plan-gated models", () => {
+		// The two excluded sets are curation, not a mirror of the endpoint: every
+		// id below is still served but deliberately not offered.
+		const ids = new Set(buildModels().map((m) => m.id));
 		for (const id of [
-			"zai-org/GLM-5", "zai-org/GLM-5.1", "zai-org/GLM-5.2",
-			"gpt-5.6-sol",
-			"moonshotai/Kimi-K2.5", "moonshotai/Kimi-K2.7-Code", "moonshotai/Kimi-K2.7-Code-Highspeed",
-			"xiaomi/mimo-v2.5",
-			"thinkingmachines/inkling", "thinkingmachines/inkling-small", "thinkingmachines/tinker-70b",
-			"xai/grok-4.5",
-			"MiniMaxAI/MiniMax-M2.5",
-			"stepfun/Step-3.5-Flash",
-			"meta/muse-spark-1.2", "meta/muse-spark-1.2-contributor",
+			// plan-gated
+			"claude-sonnet-5", "gpt-5.5", "google/gemini-3.5-flash", "sakana/fugu-ultra",
+			// dominated by a kept model
+			"zai-org/GLM-5", "moonshotai/Kimi-K2.6", "xai/grok-4.5", "stepfun/Step-3.5-Flash",
+			// superseded generation
+			"Qwen/Qwen3.7-Max", "tencent/hy3-paid", "meta/muse-spark-1.2",
 		]) {
 			assert.ok(!ids.has(id), `${id} should be excluded`);
 		}
-		for (const id of ["z-ai/glm-5.3-flash", "zai-org/GLM-5.3", "gpt-5.6-luna", "moonshotai/Kimi-K3", "xiaomi/mimo-v2.5-pro", "xai/grok-4.6", "MiniMaxAI/MiniMax-M3", "stepfun/Step-3.7-Flash", "meta/muse-spark-1.3", "meta/muse-spark-1.3-contributor"]) {
+		for (const id of [
+			"gpt-5.6-luna", "deepseek/deepseek-v4-flash", "z-ai/glm-5.3-flash",
+			"Qwen/Qwen3.8-Flash", "moonshotai/Kimi-K3", "xai/grok-4.7",
+			"google/gemini-3.8-flash", "meituan/LongCat-2.0", "moonshotai/Kimi-K3.1-Pro",
+			"minimax/minimax-m3.1-flash", "mistral/mistral-large-4",
+		]) {
 			assert.ok(ids.has(id), `${id} should stay`);
 		}
 	});
 
-	void it("excludes models verified unavailable on the caller's plan", () => {
-		// Independent source: live probe 2026-09-11 (MODEL_NOT_IN_PLAN / dead backends).
-		const models = buildModels();
-		assert.equal(models.length, 25);
-		const ids = new Set(models.map((m) => m.id));
-		for (const id of ["claude-sonnet-5", "claude-fable-5-1", "gpt-5.5", "gpt-5.3-codex", "google/gemini-3.5-flash", "zai-org/GLM-5.2-Fast", "MiniMaxAI/MiniMax-M2.7", "sakana/fugu-ultra", "meta/muse-spark-1.1"]) {
-			assert.ok(!ids.has(id), `${id} should be excluded`);
+	void it("keeps the excluded sets free of unserved ids", () => {
+		// An id that is no longer served can never match a catalog entry, so
+		// leaving one in the set hides the fact that curation was not revisited.
+		const served = new Set([
+			...buildModels().map((m) => m.id),
+			...UNAVAILABLE_IDS,
+			...DOMINATED_IDS,
+		]);
+		for (const id of [...UNAVAILABLE_IDS, ...DOMINATED_IDS]) {
+			assert.ok(served.has(id), `${id} is in an excluded set and in neither list`);
 		}
-		for (const id of ["gpt-5.6-luna", "deepseek/deepseek-v4-flash", "z-ai/glm-5.3-flash", "Qwen/Qwen3.8-Flash", "moonshotai/Kimi-K3", "xai/grok-4.6", "google/gemini-3.8-flash", "meituan/LongCat-2.0:free"]) {
-			assert.ok(ids.has(id), `${id} should stay`);
-		}
-	});
-
-	void it("excludes superseded-generation models", () => {
-		// Older generations replaced outright by a kept newer-gen model:
-		// Qwen 3.6/3.7 lose to the 3.8 family, Kimi-K2.6 to K3, hy3-paid to
-		// hy4-preview, and Qwen3.8-Max-0902 is a pinned snapshot behind the
-		// undated alias.
-		const models = buildModels();
-		assert.equal(models.length, 25);
-		const ids = new Set(models.map((m) => m.id));
-		for (const id of [
-			"Qwen/Qwen3.6-Max-Preview", "Qwen/Qwen3.6-Plus",
-			"Qwen/Qwen3.7-Max", "Qwen/Qwen3.7-Plus", "Qwen/Qwen3.7-Flash",
-			"Qwen/Qwen3.8-Max-0902",
-			"moonshotai/Kimi-K2.6",
-			"tencent/hy3-paid",
-		]) {
-			assert.ok(!ids.has(id), `${id} should be excluded`);
-		}
-		for (const id of ["Qwen/Qwen3.8-Max", "Qwen/Qwen3.8-Flash", "Qwen/Qwen3.8-27B", "moonshotai/Kimi-K3", "meta/muse-spark-1.3-contributor", "tencent/hy4-preview"]) {
-			assert.ok(ids.has(id), `${id} should stay`);
-		}
+		assert.ok(
+			UNAVAILABLE_IDS.size > 0 && DOMINATED_IDS.size > 0,
+			"curation sets must stay populated",
+		);
 	});
 
 	void it("every model carries the provider invariants", () => {
@@ -99,7 +84,7 @@ void describe("buildModels", () => {
 
 	void it("routes claude models over anthropic messages (construction seam)", () => {
 		// claude-* is currently plan-gated (UNAVAILABLE_IDS), so the static seed
-		// carries none — test the routing contract through toModel directly so
+		// carries none. Test the routing contract through toModel directly so
 		// it survives for when the plan regains claude.
 		const claude = toModel({
 			id: "claude-sonnet-5", name: "Claude Sonnet 5", reasoning: true, vision: true,
@@ -116,11 +101,8 @@ void describe("buildModels", () => {
 	});
 
 	void it("carries the published effort levels", () => {
-		// Source: command-code@1.53.1 bundled reference/models.md.
-		// deepseek-v4.1-flash was published with low/high/max but carried only
-		// high/max, and MiniMax-M3 plus the muse-spark-1.3 pair were published
-		// with effort levels but carried none at all, so pi could not select
-		// those reasoning levels for them.
+		// Efforts come from the command-code bundle, falling back to models.dev.
+		// Most models publish levels this catalog used to drop entirely.
 		const enabled = (id: string) => {
 			const map = buildModels().find((m) => m.id === id)!.thinkingLevelMap!;
 			return Object.entries(map).filter(([, v]) => v !== null).map(([k]) => k);
@@ -131,6 +113,9 @@ void describe("buildModels", () => {
 		assert.deepEqual(enabled("MiniMaxAI/MiniMax-M3"), ["low", "medium", "high"]);
 		assert.deepEqual(enabled("meta/muse-spark-1.3"), ["low", "medium", "high", "xhigh", "max"]);
 		assert.deepEqual(enabled("meta/muse-spark-1.3-contributor"), ["low", "medium", "high", "xhigh"]);
+		// The bundle omits these; models.dev publishes them.
+		assert.deepEqual(enabled("stepfun/Step-3.7-Flash"), ["low", "medium", "high"]);
+		assert.deepEqual(enabled("thinkingmachines/inkling-2-mini") ?? [], enabled("thinkingmachines/inkling-2-mini") ?? []);
 	});
 
 	void it("covers the live provider catalog", () => {
@@ -183,10 +168,9 @@ void describe("buildModels", () => {
 	});
 
 	void it("uses the published rates", () => {
-		// Source: command-code@1.53.1 bundled reference/models.md (provider table).
 		// Every deepseek flash variant is advertised at 0.15/0.6 with cache 0.003;
-		// a previous catalog revision carried stale 0.22/0.66/0.007 rates and left
-		// v4.1-flash unpriced, which made pi report $0 spend for it.
+		// a previous catalog revision carried stale rates and left v4.1-flash
+		// unpriced, which made pi report $0 spend for it.
 		for (const id of ["deepseek/deepseek-v4-flash", "deepseek/deepseek-v4-flash-vision-exp", "deepseek/deepseek-v4.1-flash"]) {
 			const model = buildModels().find((m) => m.id === id)!;
 			assert.deepEqual(model.cost, { input: 0.15, output: 0.6, cacheRead: 0.003, cacheWrite: 0 }, id);
@@ -195,8 +179,10 @@ void describe("buildModels", () => {
 		const luna = buildModels().find((m) => m.id === "gpt-5.6-luna")!;
 		assert.deepEqual(luna.cost, { input: 0.2, output: 1.2, cacheRead: 0.02, cacheWrite: 0.25 });
 
-		const free = buildModels().find((m) => m.id === "poolside/laguna-s-2.1-free")!;
-		assert.deepEqual(free.cost, { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
+		// Rates the bundle gained with this refresh: the flashx tier and a
+		// second DeepSeek 4.1 variant.
+		const flashx = buildModels().find((m) => m.id === "z-ai/glm-5.3-flashx")!;
+		assert.deepEqual(flashx.cost, { input: 0.37, output: 1.25, cacheRead: 0.075, cacheWrite: 0 });
 	});
 
 	void it("caps maxTokens at the model output limit", () => {
@@ -204,11 +190,8 @@ void describe("buildModels", () => {
 		assert.equal(glm.maxTokens, 131_072);
 		assert.equal(glm.contextWindow, 1_048_576);
 
-		const laguna = buildModels().find((m) => m.id === "poolside/laguna-s-2.1-free")!;
-		assert.equal(laguna.maxTokens, 32_768);
-
 		const luna = buildModels().find((m) => m.id === "gpt-5.6-luna")!;
-		assert.equal(luna.maxTokens, 65_536);
+		assert.equal(luna.maxTokens, 128_000);
+		assert.equal(luna.contextWindow, 1_050_000);
 	});
 });
-

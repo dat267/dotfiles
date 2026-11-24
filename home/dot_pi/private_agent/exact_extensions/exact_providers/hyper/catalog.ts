@@ -1,12 +1,12 @@
 /**
- * hyper/catalog.ts — single model-construction seam.
+ * hyper/catalog.ts: single model-construction seam.
  *
  * CATALOG holds compact records (only fields that vary between models);
  * buildModels() fills the invariants (api, provider, baseUrl, input, compat).
  * Data fields (cost, limits, efforts, vision) are generated from the live
- * API — regenerate with `tools/hyper_catalog.py`, never
- * by hand; display names and model selection stay curated. Still no
- * fetchModels overlay at startup (see index.ts).
+ * API: regenerate with `tools/pi_provider_catalog.py hyper`, never by hand.
+ * Display names, order, and EXCLUDED_IDS stay curated. Still no fetchModels
+ * overlay at startup (see index.ts).
  */
 
 import type { Api, Model } from "@earendil-works/pi-ai";
@@ -37,8 +37,11 @@ export interface CompactEntry {
 	id: string;
 	name: string;
 	reasoning: boolean;
-	/** Effort levels the model actually supports; drives thinkingLevelMap. */
-	efforts: Effort[];
+	/**
+	 * Effort levels the model actually supports; drives thinkingLevelMap. Absent
+	 * for a model the API publishes no levels for (the prism family).
+	 */
+	efforts?: Effort[];
 	cost: { input: number; output: number; cacheRead: number; cacheWrite: number };
 	contextWindow: number;
 	maxTokens: number;
@@ -47,24 +50,6 @@ export interface CompactEntry {
 }
 
 const CATALOG: CompactEntry[] = [
-	{
-		id: "deepseek-v4-flash", name: "DeepSeek V4 Flash", reasoning: true,
-		efforts: ["high", "xhigh"],
-		cost: { input: 0.2, output: 0.4, cacheRead: 0.04, cacheWrite: 0 },
-		contextWindow: 1_000_000, maxTokens: 384_000,
-	},
-	{
-		id: "deepseek-v4-pro", name: "DeepSeek V4 Pro", reasoning: true,
-		efforts: ["high", "xhigh"],
-		cost: { input: 2.4, output: 4.8, cacheRead: 0.2, cacheWrite: 0 },
-		contextWindow: 1_000_000, maxTokens: 384_000,
-	},
-	{
-		id: "deepseek-v4.1-flash", name: "DeepSeek V4.1 Flash", reasoning: true, vision: true,
-		efforts: ["low", "high", "max"],
-		cost: { input: 0.3, output: 1.2, cacheRead: 0.03, cacheWrite: 0 },
-		contextWindow: 1_000_000, maxTokens: 32_768,
-	},
 	{
 		id: "glm-5.3", name: "GLM-5.3", reasoning: true,
 		efforts: ["low", "high", "max"],
@@ -90,18 +75,6 @@ const CATALOG: CompactEntry[] = [
 		contextWindow: 512_000, maxTokens: 512_000,
 	},
 	{
-		id: "qwen3.7-max", name: "Qwen3.7 Max", reasoning: true,
-		efforts: ["low", "medium", "high"],
-		cost: { input: 2.5, output: 7.5, cacheRead: 0.5, cacheWrite: 0 },
-		contextWindow: 1_000_000, maxTokens: 64_000,
-	},
-	{
-		id: "qwen3.7-plus", name: "Qwen3.7 Plus", reasoning: true, vision: true,
-		efforts: ["low", "medium", "high"],
-		cost: { input: 1.2, output: 4.8, cacheRead: 0.24, cacheWrite: 0 },
-		contextWindow: 1_000_000, maxTokens: 64_000,
-	},
-	{
 		id: "qwen3.8-flash", name: "Qwen3.8 Flash", reasoning: true, vision: true,
 		efforts: ["low", "medium", "high"],
 		cost: { input: 0.15, output: 0.47, cacheRead: 0.016, cacheWrite: 0 },
@@ -113,17 +86,95 @@ const CATALOG: CompactEntry[] = [
 		cost: { input: 2, output: 6, cacheRead: 0.25, cacheWrite: 0 },
 		contextWindow: 1_000_000, maxTokens: 65_536,
 	},
+	{
+		id: "prism", name: "Prism", reasoning: false, vision: true,
+		cost: { input: 2.2, output: 11, cacheRead: 0.22, cacheWrite: 0 },
+		contextWindow: 1_000_000, maxTokens: 131_072,
+	},
+	{
+		id: "prism-flash", name: "Prism Flash", reasoning: false, vision: true,
+		cost: { input: 0.33, output: 1.31, cacheRead: 0.03, cacheWrite: 0 },
+		contextWindow: 1_000_000, maxTokens: 131_072,
+	},
+	{
+		id: "deepseek-v4.1-flash-1017", name: "DeepSeek V4.1 Flash 1017", reasoning: true, vision: true,
+		efforts: ["low", "high", "max"],
+		cost: { input: 0.33, output: 1.31, cacheRead: 0.03, cacheWrite: 0 },
+		contextWindow: 1_000_000, maxTokens: 262_144,
+	},
+	{
+		id: "deepseek-v4.1-flash-1017-economy", name: "DeepSeek V4.1 Flash 1017 (Economy)", reasoning: true, vision: true,
+		efforts: ["low", "high", "max"],
+		cost: { input: 0.2, output: 0.6, cacheRead: 0.01, cacheWrite: 0 },
+		contextWindow: 1_000_000, maxTokens: 384_000,
+	},
+	{
+		id: "deepseek-v4-pro-0813", name: "DeepSeek V4 Pro 0813", reasoning: true,
+		efforts: ["low", "high", "max"],
+		cost: { input: 1.437216, output: 4.311648, cacheRead: 0.047907, cacheWrite: 0 },
+		contextWindow: 1_000_000, maxTokens: 262_144,
+	},
+	{
+		id: "kimi-k3.1-pro", name: "Kimi K3.1 Pro", reasoning: true, vision: true,
+		efforts: ["low", "high", "max"],
+		cost: { input: 2.2, output: 11, cacheRead: 0.22, cacheWrite: 0 },
+		contextWindow: 1_000_000, maxTokens: 262_144,
+	},
+	{
+		id: "inkling", name: "Inkling", reasoning: true, vision: true,
+		efforts: ["low", "medium", "high"],
+		cost: { input: 1.0888, output: 4.40964, cacheRead: 0.185096, cacheWrite: 0 },
+		contextWindow: 1_048_576, maxTokens: 65_536,
+	},
+	{
+		id: "qwen4-max", name: "Qwen4-Max", reasoning: true, vision: true,
+		efforts: ["low", "medium", "high"],
+		cost: { input: 1.5, output: 4.5, cacheRead: 0.075, cacheWrite: 0 },
+		contextWindow: 1_000_000, maxTokens: 128_000,
+	},
+	{
+		id: "qwen3.8-27b", name: "Qwen3.8-27B", reasoning: true, vision: true,
+		efforts: ["low", "medium", "high"],
+		cost: { input: 0.5, output: 3, cacheRead: 0.1, cacheWrite: 0 },
+		contextWindow: 1_000_000, maxTokens: 128_000,
+	},
+	{
+		id: "qwen3.8-2.4t-a95b", name: "Qwen3.8-2.4T-A95B", reasoning: true,
+		efforts: ["low", "medium", "high"],
+		cost: { input: 2, output: 6, cacheRead: 0.25, cacheWrite: 0 },
+		contextWindow: 1_000_000, maxTokens: 128_000,
+	},
+	{
+		id: "gpt-oss-120b", name: "gpt-oss-120b", reasoning: true,
+		efforts: ["low", "medium", "high"],
+		cost: { input: 0.178, output: 0.68, cacheRead: 0.089, cacheWrite: 0 },
+		contextWindow: 131_072, maxTokens: 13_107,
+	},
+	{
+		id: "gemma-4-26b-a4b-it", name: "Gemma 4 26B A4B", reasoning: false,
+		cost: { input: 0.098, output: 0.334, cacheRead: 0.049, cacheWrite: 0 },
+		contextWindow: 256_000, maxTokens: 25_600,
+	},
+	{
+		id: "muse-spark-open", name: "Muse Spark Open", reasoning: true, vision: true,
+		efforts: ["low", "medium", "high", "xhigh"],
+		cost: { input: 1.4, output: 4.65, cacheRead: 0.17, cacheWrite: 0 },
+		contextWindow: 1_048_576, maxTokens: 1_048_576,
+	},
 ];
 
 /** Build one full Model from a compact record. */
 function toModel(entry: CompactEntry): Model<typeof API> {
+	// An entry with no effort list has no level map: the API publishes levels for
+	// every model that accepts them, and the prism family takes none.
+	const efforts = entry.efforts ?? [];
 	const levelMap = {
 		off: null, minimal: null,
-		low: entry.efforts.includes("low") ? "low" : null,
-		medium: entry.efforts.includes("medium") ? "medium" : null,
-		high: entry.efforts.includes("high") ? "high" : null,
-		xhigh: entry.efforts.includes("xhigh") ? "xhigh" : null,
-		max: entry.efforts.includes("max") ? "max" : null,
+		low: efforts.includes("low") ? "low" : null,
+		medium: efforts.includes("medium") ? "medium" : null,
+		high: efforts.includes("high") ? "high" : null,
+		xhigh: efforts.includes("xhigh") ? "xhigh" : null,
+		max: efforts.includes("max") ? "max" : null,
 	} as Model<typeof API>["thinkingLevelMap"];
 	return {
 		id: entry.id,
@@ -132,8 +183,7 @@ function toModel(entry: CompactEntry): Model<typeof API> {
 		provider: PROVIDER_ID,
 		baseUrl: BASE_URL,
 		reasoning: entry.reasoning,
-		...(entry.reasoning ? { thinkingLevelMap: levelMap } : {}),
-		input: entry.vision ? ["text", "image"] : ["text"],
+		...(entry.reasoning ? { thinkingLevelMap: levelMap } : {}),		input: entry.vision ? ["text", "image"] : ["text"],
 		cost: entry.cost,
 		contextWindow: entry.contextWindow,
 		maxTokens: entry.maxTokens,
@@ -141,7 +191,14 @@ function toModel(entry: CompactEntry): Model<typeof API> {
 	};
 }
 
+/**
+ * Served models that are deliberately not offered: prism-core duplicates the
+ * Prism family's price and window under a second name, so pi lists one Prism.
+ * tools/pi_provider_catalog.py reads this set and never appends an id in it.
+ */
+export const EXCLUDED_IDS = new Set(["prism-core"]);
+
 /** The static catalog, with all invariants applied. */
 export function buildModels(): Model<typeof API>[] {
-	return CATALOG.map(toModel);
+	return CATALOG.filter((entry) => !EXCLUDED_IDS.has(entry.id)).map(toModel);
 }

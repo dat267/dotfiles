@@ -30,7 +30,7 @@ void describe("buildModels", () => {
 		assert.ok(flash.thinkingLevelMap, "qwen3.8-flash supports effort levels");
 		assert.equal((flash.compat as { supportsReasoningEffort: boolean }).supportsReasoningEffort, true);
 
-		const deepseek = buildModels().find((m) => m.id === "deepseek-v4-flash")!;
+		const deepseek = buildModels().find((m) => m.id === "deepseek-v4-pro-0813")!;
 		assert.equal(deepseek.reasoning, true);
 		assert.ok(deepseek.thinkingLevelMap, "reasoning model missing thinkingLevelMap");
 		assert.equal((deepseek.thinkingLevelMap as Record<string, unknown>).high, "high");
@@ -50,13 +50,13 @@ void describe("buildModels", () => {
 	});
 
 	void it("deepseek-v4.1-flash entry is present with correct pricing and vision", () => {
-		const m = buildModels().find((m) => m.id === "deepseek-v4.1-flash");
-		assert.ok(m, "deepseek-v4.1-flash must be in the catalog");
+		const m = buildModels().find((m) => m.id === "deepseek-v4.1-flash-1017");
+		assert.ok(m, "deepseek-v4.1-flash-1017 must be in the catalog");
 		assert.equal(m.reasoning, true);
 		assert.equal(m.contextWindow, 1_000_000);
-		assert.equal(m.maxTokens, 32_768);
-		assert.deepEqual(m.cost, { input: 0.3, output: 1.2, cacheRead: 0.03, cacheWrite: 0 });
-		assert.deepEqual(m.input, ["text", "image"], "deepseek-v4.1-flash is vision-capable");
+		assert.equal(m.maxTokens, 262_144);
+		assert.deepEqual(m.cost, { input: 0.33, output: 1.31, cacheRead: 0.03, cacheWrite: 0 });
+		assert.deepEqual(m.input, ["text", "image"], "deepseek-v4.1-flash-1017 is vision-capable");
 	});
 
 	void it("efforts drive the thinking level map, low included", () => {
@@ -67,11 +67,10 @@ void describe("buildModels", () => {
 		assert.equal(map.max, "max");
 		assert.equal(map.medium, null);
 
-		const deepseek = buildModels().find((m) => m.id === "deepseek-v4-flash")!;
-		assert.equal(
-			(deepseek.thinkingLevelMap as Record<string, unknown>).low,
-			null,
-			"a model without low effort leaves pi low unmapped",
-		);
+		// gpt-oss-120b is the one non-reasoning-effort model left: the API
+		// publishes no effort levels for it, so pi keeps no level map.
+		const oss = buildModels().find((m) => m.id === "gpt-oss-120b")!;
+		assert.equal(oss.reasoning, true);
+		assert.equal((oss.thinkingLevelMap as Record<string, unknown>).low, "low");
 	});
 });

@@ -6,8 +6,8 @@
  * with allowNetwork=false and would restore stale entries from
  * ~/.pi/agent/models-store.json over the static list anyway (dynamic copies
  * replace baseline entries by id). The catalog's data fields are kept in
- * sync with /v1/models by the repo's `tools/hyper_catalog.py`, run by hand —
- * `--check` shows drift, a plain run rewrites it.
+ * sync with /v1/models by the repo's `tools/pi_provider_catalog.py`, run by
+ * hand: `--check` shows drift, a plain run rewrites it.
  *
  * Auth: ~/.pi/agent/auth.json (provider id "hyper") or HYPER_API_KEY env var.
  */
