@@ -14,6 +14,7 @@ import _loader
 shared = _loader.load("_shared")
 
 INSTALLERS = (
+    "executable_install_agy.py",
     "executable_install_android_sdk.py",
     "executable_install_aws.py",
     "executable_install_bun.py",
