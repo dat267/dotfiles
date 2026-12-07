@@ -117,7 +117,7 @@ Before reporting done, run the checks for the area you changed:
 - Extensions: `tools/pi_lint_extensions.py`, then `node --test`. `node --test` alone does not typecheck.
 - Config: `chezmoi diff`.
 
-Order matters. Run `chezmoi diff` or `status` before `tools/pi_lint_extensions.py`, because the linter's `node_modules` symlinks can dangle and make chezmoi fail with `ENOENT`. Lint before `node --test` so extension imports resolve.
+Lint before `node --test` so extension imports resolve. Every link that points into a pi release lives outside the checkout, in `~/.local/state/pi_lint_extensions/layout`, and each extension dir gets a `node_modules` symlink to that real directory. A pi upgrade replaces the release, so those links go stale until the next lint run; chezmoi never sees them, and the linter repoints them. Keep it that way: a link in the source tree that points into a release makes every chezmoi command fail with `stat ...: no such file or directory` once an upgrade removes that release.
 
 ### CI
 

@@ -7,9 +7,12 @@ tsc --strict over each extension dir in home/dot_pi/private_agent/exact_extensio
 reports per-directory pass/fail. First failure wins the exit code; run it
 before committing extension changes.
 
-per-dir node_modules layout (symlink to the installed pi package plus its
-@types/node) is created on demand — tsc resolves @earendil-works/* imports
-and the --types node entry through it.
+One shared link layout for the installed pi packages and @types/node is built
+outside the checkout, and each extension's node_modules is a symlink to it, so
+tsc resolves @earendil-works/* imports and the --types node entry. The links
+that point into a release live in the layout, never in the checkout: chezmoi
+stats every source entry, and a pi upgrade removes the old release, so a link
+in the source tree would make every chezmoi command fail with ENOENT.
 
 TypeScript is installed once into a versioned cache dir and its tsc.js is run
 by node directly. Going through npx or node_modules/.bin would execute tsc's
@@ -127,10 +130,10 @@ def prune_dangling(scope):
 	"""Remove symlinks in `scope` whose target is gone; True if changed.
 
 	A release that shipped a package the current one no longer ships leaves its
-	link behind, and ensure_deps never revisits names it no longer resolves.
-	The dangling link is invisible to tsc but visible to every tool that walks
-	the tree, chezmoi included, which fails on the missing target. Real files
-	and directories stay: they are the caller's, not this layout's.
+	link behind, and fill_layout never revisits names it no longer resolves.
+	The dangling link is invisible to tsc but breaks tools that walk the tree,
+	so it is pruned. Real files and directories stay: they are the caller's,
+	not this layout's.
 	"""
 	if not scope.is_dir():
 		return False
@@ -142,16 +145,62 @@ def prune_dangling(scope):
 	return changed
 
 
-def ensure_deps(ext_dir, pi_pkg):
-	"""Create the per-dir node_modules symlink layout; True if anything changed.
+def layout_root():
+	"""Real directory holding the shared package links, outside the checkout."""
+	base = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
+	return Path(base) / "pi_lint_extensions" / "layout"
+
+
+def is_tool_layout(path):
+	"""True when `path` holds only symlinks and the directories around them."""
+	found_link = False
+	for entry in path.rglob("*"):
+		if entry.is_symlink():
+			found_link = True
+		elif not entry.is_dir():
+			return False
+	return found_link
+
+
+def link_layout(nm, layout):
+	"""Point one node_modules path at `layout`; True if changed.
+
+	A real directory left by the older per-extension layout is replaced, but
+	only when it holds nothing but symlinks and the directories around them:
+	that is this tool's own layout. Real files mean the caller installed its
+	own node_modules, which is left alone.
+	"""
+	if nm.is_symlink():
+		if points_at(nm, layout):
+			return False
+		nm.unlink()
+	elif nm.exists():
+		if not is_tool_layout(nm):
+			return False
+		shutil.rmtree(nm)
+	nm.parent.mkdir(parents=True, exist_ok=True)
+	os.symlink(layout, nm)
+	return True
+
+
+def ensure_deps(ext_dir, pi_pkg, layout=None):
+	"""Fill the shared layout and link ext_dir's node_modules to it.
 
 	Links the pi package, sibling packages hoisted into the release's
 	node_modules, and dependencies nested under pi itself. Nested dependencies
 	take precedence, matching Node's package resolution. Dangling links left by
-	an older release are pruned.
+	an older release are pruned. Returns True if anything changed.
 	"""
+	layout = layout or layout_root()
+	changed = fill_layout(layout, pi_pkg)
+	changed |= link_layout(ext_dir / "node_modules", layout)
+	return changed
+
+
+def fill_layout(layout, pi_pkg):
+	"""Create the package links inside `layout`; True if anything changed."""
 	changed = False
-	nm = ext_dir / "node_modules"
+	nm = layout
 	changed |= ensure_symlink(nm / "@earendil-works" / "pi-coding-agent", pi_pkg)
 	modules = [pi_pkg.parents[1], pi_pkg / "node_modules"]
 	packages = {}
@@ -177,7 +226,7 @@ def ensure_deps(ext_dir, pi_pkg):
 	return changed
 
 
-def run_lint(root, runner=None, only=None, pi_pkg=None, tsc=None):
+def run_lint(root, runner=None, only=None, pi_pkg=None, tsc=None, layout=None):
 	"""Lint each extension; returns [(name, ok, output)] in discovery order.
 
 	The pi package and tsc are resolved once per run (injectable for tests). Each tsc
@@ -187,12 +236,13 @@ def run_lint(root, runner=None, only=None, pi_pkg=None, tsc=None):
 	run = runner or (lambda cmd, cwd: subprocess.run(cmd, capture_output=True, text=True, cwd=cwd))
 	pi_pkg = pi_pkg or resolve_pi_package()
 	tsc = tsc or ensure_typescript(run)
+	layout = layout or layout_root()
 	results = []
 	for name in discover_extensions(root):
 		if only and name != only:
 			continue
 		ext_dir = root / EXTENSIONS_REL / name
-		ensure_deps(ext_dir, pi_pkg)
+		ensure_deps(ext_dir, pi_pkg, layout)
 		proc = run(plan_command(ext_dir, tsc), ext_dir)
 		output = ((proc.stdout or "") + (proc.stderr or "")).strip()
 		results.append((name, proc.returncode == 0, output))

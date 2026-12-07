@@ -216,9 +216,21 @@ class TestDeps(PiplineCase):
 		super().setUp()
 		self.pi_pkg = self.root / "pi-pkg"
 		(self.pi_pkg / "node_modules" / "@types" / "node").mkdir(parents=True)
+		self.layout = self.root / "layout"
 
 	def ensure(self, d):
-		return pi_lint.ensure_deps(d, self.pi_pkg)
+		return pi_lint.ensure_deps(d, self.pi_pkg, layout=self.layout)
+
+	def test_keeps_every_release_link_out_of_the_extension_dir(self):
+		# chezmoi stats every source entry, so a link in the checkout that points
+		# into a release makes every chezmoi command fail once an upgrade removes
+		# that release. The extension dir holds one link to a real directory.
+		d = self.make_ext("exact_modeldefault", ["index.ts"])
+		self.assertTrue(self.ensure(d))
+		nm = d / "node_modules"
+		self.assertTrue(nm.is_symlink())
+		self.assertTrue(pi_lint.points_at(nm, self.layout))
+		self.assertTrue(os.path.isdir(nm))
 
 	def test_creates_package_and_types_symlinks(self):
 		d = self.make_ext("exact_modeldefault", ["index.ts"])
@@ -307,6 +319,38 @@ class TestDeps(PiplineCase):
 		self.ensure(d)
 		self.assertTrue(kept.is_dir())
 
+	def test_survives_a_package_link_left_dangling_by_a_pi_upgrade(self):
+		# The upgrade removed the old release, so the layout's package links
+		# dangle until the next lint run. The extension dir must still resolve to
+		# a real directory, or chezmoi fails with ENOENT before it can run.
+		d = self.make_ext("exact_footer", ["index.ts"])
+		self.ensure(d)
+		pkg = self.layout / "@earendil-works" / "pi-tui"
+		pkg.parent.mkdir(parents=True, exist_ok=True)
+		os.symlink(self.root / "gone-release" / "pi-tui", pkg)
+		self.assertFalse(pkg.exists())
+		self.assertTrue(os.path.isdir(d / "node_modules"))
+
+	def test_replaces_the_old_per_extension_layout(self):
+		# The earlier layout was a real node_modules dir holding the links. It is
+		# this tool's own, so it is replaced rather than left to dangle.
+		d = self.make_ext("exact_footer", ["index.ts"])
+		old = d / "node_modules" / "@earendil-works" / "pi-tui"
+		old.parent.mkdir(parents=True)
+		os.symlink(self.root / "gone-release" / "pi-tui", old)
+		self.assertTrue(self.ensure(d))
+		self.assertTrue((d / "node_modules").is_symlink())
+		self.assertFalse(old.is_symlink())
+
+	def test_leaves_a_node_modules_with_real_files_alone(self):
+		# A caller that installed its own packages keeps them.
+		d = self.make_ext("exact_footer", ["index.ts"])
+		(d / "node_modules" / "left-pad").mkdir(parents=True)
+		(d / "node_modules" / "left-pad" / "index.js").write_text("")
+		self.ensure(d)
+		self.assertFalse((d / "node_modules").is_symlink())
+		self.assertTrue((d / "node_modules" / "left-pad" / "index.js").is_file())
+
 	def test_prunes_a_dangling_types_link(self):
 		d = self.make_ext("exact_footer", ["index.ts"])
 		stale = d / "node_modules" / "@types" / "gone"
@@ -334,7 +378,8 @@ class TestAggregation(PiplineCase):
 			return subprocess.CompletedProcess(
 				cmd, 0 if ok else 1, stdout="" if ok else "error TS2322: bad", stderr="")
 
-		results = pi_lint.run_lint(self.root, runner=fake_run, pi_pkg=self.fake_pkg, tsc=_Path("tsc"))
+		results = pi_lint.run_lint(self.root, runner=fake_run, pi_pkg=self.fake_pkg, tsc=_Path("tsc"),
+			layout=self.root / "layout")
 		self.assertEqual({name: ok for name, ok, _ in results}, {"exact_a": True, "exact_b": False})
 		# tsc resolves --types from the cwd, so each lint must run IN its dir.
 		self.assertEqual(seen_cwd, [self.root / "home" / "dot_pi" / "private_agent" / "exact_extensions" / "exact_a",
@@ -359,6 +404,7 @@ class TestMain(PiplineCase):
 
 		with patch.object(pi_lint, "resolve_pi_package", return_value=fake_pkg), \
 				patch.object(pi_lint, "ensure_typescript", return_value=_Path("tsc")), \
+				patch.object(pi_lint, "layout_root", return_value=self.root / "layout"), \
 				patch.object(pi_lint.subprocess, "run", fake_run), \
 				contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
 			code = pi_lint.main(["--root", str(self.root), *argv])
