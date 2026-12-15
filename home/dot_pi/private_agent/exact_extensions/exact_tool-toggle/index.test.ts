@@ -89,6 +89,16 @@ void describe("tool-toggle registration", () => {
 		assert.deepEqual(active(fake).at(-1), ["bash", "echo"], "the landed-on branch wins");
 	});
 
+	void it("returns to pi's selection when the landed-on branch has no saved state", async () => {
+		const { fake } = setup({
+			entries: [{ type: "custom", customType: ENTRY_TYPE, data: { enabled: [], disabled: ["bash"] } }],
+		});
+		await fake.emit("session_start", {});
+		fake.ctx.sessionManager.getBranch = () => [];
+		await fake.emit("session_tree", {});
+		assert.deepEqual(active(fake).at(-1), ["read", "bash", "echo"], "the old branch's delta must not leak");
+	});
+
 	void it("refuses outside the interactive TUI", async () => {
 		for (const mode of ["print", "json", "rpc"]) {
 			const { fake, opened } = setup({ mode });

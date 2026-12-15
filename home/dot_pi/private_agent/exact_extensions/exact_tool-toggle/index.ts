@@ -67,7 +67,12 @@ export function registerToolToggle(pi: ExtensionAPI): void {
 	 */
 	function restore(ctx: ExtensionContext): boolean {
 		const saved = savedDeltas(ctx.sessionManager.getBranch());
-		if (saved === undefined) return false;
+		if (saved === undefined) {
+			if (deltas === undefined) return false;
+			deltas = undefined;
+			apply();
+			return false;
+		}
 		deltas = saved;
 		apply();
 		return true;
