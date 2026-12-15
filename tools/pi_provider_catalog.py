@@ -35,6 +35,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import sys
 import urllib.error
 import urllib.request
@@ -50,7 +51,15 @@ USER_AGENT = "pi-provider-catalog/1.0"
 HYPER_URL = "https://hyper.charm.land/v1/models"
 COMMANDCODE_URL = "https://api.commandcode.ai/provider/v1/models"
 MODELS_DEV_URL = "https://models.dev/api.json"
-COMMANDCODE_CLI = Path("/home/dat/.local/lib/node_modules/command-code/dist/cli.mjs")
+
+
+def find_commandcode_cli():
+    """The installed command-code bundle, located from the binary on PATH."""
+    found = shutil.which("command-code")
+    if not found:
+        return None
+    cli = Path(found).resolve().parent / "cli.mjs"
+    return cli if cli.is_file() else None
 
 # Effort levels the compact catalogs can express, in canonical order. "off",
 # "none", and "minimal" map onto pi's own levels and are dropped.
@@ -444,11 +453,14 @@ def commandcode_sources(opener=None, offline=False, current=None):
     payload = _cached(COMMANDCODE_URL, offline, opener,
                      headers=_bearer(read_api_key()))
     contexts = commandcode_contexts(payload)
-    try:
-        cli_source = COMMANDCODE_CLI.read_text(encoding="utf-8", errors="replace")
-        cli_models = commandcode_cli_models(cli_source)
-    except OSError:
-        cli_models = {}
+    cli_models = {}
+    cli_path = find_commandcode_cli()
+    if cli_path:
+        try:
+            cli_source = cli_path.read_text(encoding="utf-8", errors="replace")
+            cli_models = commandcode_cli_models(cli_source)
+        except OSError:
+            pass
     dev = models_dev_models(_cached(MODELS_DEV_URL, offline, opener), "commandcode")
     return merge_commandcode(contexts, cli_models, dev, current)
 

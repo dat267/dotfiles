@@ -8,7 +8,9 @@ and the CLI with a fake opener.
 
 import io
 import json
+import os
 import unittest
+from unittest import mock
 
 import _loader
 
@@ -300,6 +302,24 @@ class ReportCase(unittest.TestCase):
             'export const DOMINATED_IDS = new Set(["b"]);',
         )
         self.assertEqual(catalog_tool.curated_out(nested), {"a", "b"})
+
+
+class CliPathCase(unittest.TestCase):
+    def test_cli_is_resolved_from_the_binary_on_path(self):
+        tmp = _loader.tempdir()
+        dist = os.path.join(tmp, "node_modules", "command-code", "dist")
+        os.makedirs(dist)
+        entry = os.path.join(dist, "index.mjs")
+        cli = os.path.join(dist, "cli.mjs")
+        for path in (entry, cli):
+            with open(path, "w") as handle:
+                handle.write("// fixture\n")
+        with mock.patch.object(catalog_tool.shutil, "which", return_value=entry):
+            self.assertEqual(str(catalog_tool.find_commandcode_cli()), cli)
+
+    def test_missing_cli_returns_none(self):
+        with mock.patch.object(catalog_tool.shutil, "which", return_value=None):
+            self.assertIsNone(catalog_tool.find_commandcode_cli())
 
 
 class FakeResponse:
