@@ -22,7 +22,7 @@ Linux, Windows, and Android (Termux) share most of the configuration. Templates 
 
 `dot_pi/private_agent/` holds Pi's settings, themes, extensions, and skills. Extensions deploy to `~/.pi/agent/extensions/` and skills to `~/.pi/agent/skills/`, which opencode's config also points at. That config registers the Command Code provider against its OpenAI-compatible endpoint, reading `COMMAND_CODE_API_KEY` or `CMD_API_KEY`.
 
-The extensions register the Command Code, ClinePass and hyper providers, sync each session onto the default model, draw the footer, push a notification when Pi settles, shorten compaction for DeepSeek models by replaying the previous provider request so the server's prefix cache covers the history, turn tools on and off from inside the TUI with `/tools`, and schedule prompt loops with `/loop` on a five-field cron plus a self-paced wakeup tool.
+The extensions register the Command Code, ClinePass and hyper providers, sync each session onto the default model, draw the footer, push a notification when Pi settles, shorten compaction for DeepSeek models by replaying the previous provider request so the server's prefix cache covers the history, and turn tools on and off from inside the TUI with `/tools`.
 
 Each provider keeps its models in a static catalog under `exact_providers/`, because pi starts with `allowNetwork=false` and a `fetchModels` overlay would restore stale entries from the models store. `tools/pi_provider_catalog.py` refreshes those catalogs from the upstream sources and preserves the curation each file carries: display names, order, and an exclusion set that keeps a served but plan-gated or dominated model out of `buildModels()`.
 
