@@ -115,17 +115,17 @@ export function registerPrefixCompaction(pi: ExtensionAPI, options: PrefixCompac
 		if (notify) ctx.ui.notify(message, level);
 	}
 
-	pi.on("session_start", (_event, ctx) => {
+	function clear(ctx: ExtensionContext) {
 		const id = sessionId(ctx);
 		captures.delete(id);
 		stale.delete(id);
-	});
+	}
 
-	pi.on("session_shutdown", (_event, ctx) => {
-		const id = sessionId(ctx);
-		captures.delete(id);
-		stale.delete(id);
-	});
+	pi.on("session_start", (_event, ctx) => clear(ctx));
+	pi.on("session_shutdown", (_event, ctx) => clear(ctx));
+	// Branch navigation replaces the conversation history, so a capture from
+	// the old branch no longer describes the prefix being compacted.
+	pi.on("session_tree", (_event, ctx) => clear(ctx));
 
 	pi.on("before_provider_request", (event, ctx) => {
 		const model = ctx.model;

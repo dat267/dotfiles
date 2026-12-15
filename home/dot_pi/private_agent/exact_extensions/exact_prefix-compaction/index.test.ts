@@ -213,6 +213,13 @@ void describe("fallbacks", () => {
 		await h.handlers.session_start({ reason: "startup" }, h.ctx);
 		assert.equal(await h.compact(), undefined);
 	});
+
+	void it("drops the capture after tree navigation", async () => {
+		const h = harness();
+		await h.capture(payload());
+		await h.handlers.session_tree({}, h.ctx);
+		assert.equal(await h.compact(), undefined, "a capture from another branch is not this branch's prefix");
+	});
 });
 
 void describe("instruction content", () => {
