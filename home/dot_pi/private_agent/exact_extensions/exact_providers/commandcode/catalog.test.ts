@@ -46,16 +46,15 @@ void describe("buildModels", () => {
 		}
 	});
 
-	void it("keeps the excluded sets free of unserved ids", () => {
-		// An id that is no longer served can never match a catalog entry, so
-		// leaving one in the set hides the fact that curation was not revisited.
-		const served = new Set([
-			...buildModels().map((m) => m.id),
-			...UNAVAILABLE_IDS,
-			...DOMINATED_IDS,
-		]);
-		for (const id of [...UNAVAILABLE_IDS, ...DOMINATED_IDS]) {
-			assert.ok(served.has(id), `${id} is in an excluded set and in neither list`);
+	void it("keeps excluded ids out of the built catalog", () => {
+		// A live /models check is what catches unserved ids in the sets; this
+		// pins the build-time filter and that the two curation sets stay apart.
+		const excluded = new Set([...UNAVAILABLE_IDS, ...DOMINATED_IDS]);
+		for (const id of UNAVAILABLE_IDS) {
+			assert.ok(!DOMINATED_IDS.has(id), `${id} is in both curation sets`);
+		}
+		for (const model of buildModels()) {
+			assert.ok(!excluded.has(model.id), `${model.id} is excluded but was built`);
 		}
 		assert.ok(
 			UNAVAILABLE_IDS.size > 0 && DOMINATED_IDS.size > 0,

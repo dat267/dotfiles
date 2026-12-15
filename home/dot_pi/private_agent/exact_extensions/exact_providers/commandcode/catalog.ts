@@ -819,8 +819,6 @@ export const DOMINATED_IDS = new Set([
 	// is not worth a second entry, and hy4-flash is its cheaper tier
 	"tencent/hy4",
 	"tencent/hy4-flash",
-	// Fugu Ultra's mainstream replacement is grok-4.7 at the same tier
-	"xai/grok-4.5",
 	// muse-wonder is a bigger sibling of muse-ember at the same rate band
 	"meta/muse-ember",
 ]);
