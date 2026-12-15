@@ -161,6 +161,7 @@ class TestMain(unittest.TestCase):
                 mock.patch.object(npm, "installed_version", return_value=have), \
                 mock.patch.object(npm, "download") as download, \
                 mock.patch.object(npm, "shutil") as sh, \
+                mock.patch.object(npm, "windows_home", return_value=home), \
                 mock.patch.object(npm.os.path, "expanduser", return_value=home):
             sh.which.return_value = "/usr/bin/grun" if platform.is_android else None
             code = npm.main(tool, argv)
@@ -227,6 +228,7 @@ class TestMain(unittest.TestCase):
                 mock.patch.object(npm, "download", download), \
                 mock.patch.object(npm, "installed_version",
                                   lambda p, path: "2.0.0" if os.path.exists(path) else None), \
+                mock.patch.object(npm, "windows_home", return_value=home), \
                 mock.patch.object(npm.os.path, "expanduser", return_value=home):
             code = npm.main(claude.TOOL, [])
         return code, os.path.join(home, ".local", "bin", claude.TOOL.name), downloaded

@@ -297,11 +297,14 @@ def workspace_shadow(workspace, roots):
     for --chdir: bwrap aborts with "Can't chdir to ...". The mount that hides
     the workspace is deliberate, so the launch is refused instead.
     """
-    workspace = os.path.realpath(os.path.abspath(workspace))
+    absolute = os.path.abspath(workspace)
+    real = os.path.realpath(absolute)
     for root in roots:
-        root = os.path.realpath(os.path.abspath(root))
-        if workspace == root or workspace.startswith(root.rstrip(os.sep) + os.sep):
-            return root
+        candidates = (os.path.abspath(root), os.path.realpath(os.path.abspath(root)))
+        for candidate in candidates:
+            prefix = candidate.rstrip(os.sep) + os.sep
+            if any(value == candidate or value.startswith(prefix) for value in (absolute, real)):
+                return root
     return None
 
 

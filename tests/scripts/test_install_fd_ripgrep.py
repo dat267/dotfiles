@@ -56,7 +56,7 @@ class TestFdSpec(unittest.TestCase):
         self.assertEqual(fd.TAG_PREFIX, "v")  # /releases/download/v10.5.0/
 
     def test_installs_into_user_bin(self):
-        self.assertEqual(fd.INSTALL_DIR, os.path.expanduser("~/.local/bin"))
+        self.assertEqual(fd.INSTALL_DIR, os.path.join(os.path.expanduser("~"), ".local", "bin"))
 
     def test_main_delegates_with_the_spec(self):
         with mock.patch.object(fd, "install_github_binary", return_value=0) as run:
@@ -113,7 +113,7 @@ class TestRipgrepSpec(unittest.TestCase):
         self.assertEqual(rg.TAG_PREFIX, "")  # /releases/download/15.2.0/
 
     def test_installs_into_user_bin(self):
-        self.assertEqual(rg.INSTALL_DIR, os.path.expanduser("~/.local/bin"))
+        self.assertEqual(rg.INSTALL_DIR, os.path.join(os.path.expanduser("~"), ".local", "bin"))
 
     def test_main_delegates_with_the_spec(self):
         with mock.patch.object(rg, "install_github_binary", return_value=0) as run:

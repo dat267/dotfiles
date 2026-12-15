@@ -315,7 +315,10 @@ class CliPathCase(unittest.TestCase):
             with open(path, "w") as handle:
                 handle.write("// fixture\n")
         with mock.patch.object(catalog_tool.shutil, "which", return_value=entry):
-            self.assertEqual(str(catalog_tool.find_commandcode_cli()), cli)
+            self.assertEqual(
+                os.path.realpath(str(catalog_tool.find_commandcode_cli())),
+                os.path.realpath(cli),
+            )
 
     def test_missing_cli_returns_none(self):
         with mock.patch.object(catalog_tool.shutil, "which", return_value=None):

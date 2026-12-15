@@ -58,7 +58,7 @@ class TestDuaSpec(unittest.TestCase):
         self.assertEqual(dua.TAG_PREFIX, "v")  # /releases/download/v2.45.0/
 
     def test_installs_into_user_bin(self):
-        self.assertEqual(dua.INSTALL_DIR, os.path.expanduser("~/.local/bin"))
+        self.assertEqual(dua.INSTALL_DIR, os.path.join(os.path.expanduser("~"), ".local", "bin"))
 
     def test_main_delegates_with_the_spec(self):
         with mock.patch.object(dua, "install_github_binary", return_value=0) as run:
