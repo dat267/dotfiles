@@ -13,7 +13,7 @@ import urllib.error
 import xml.etree.ElementTree as ET
 import zipfile
 
-from _shared import DEFAULT_TIMEOUT, Platform, download, log
+from _shared import DEFAULT_TIMEOUT, Platform, download, log, windows_home
 
 REPO_XML = "https://dl.google.com/android/repository/repository2-3.xml"
 
@@ -60,7 +60,7 @@ def parse_args():
     )
     parser.add_argument(
         "--sdk-root",
-        default=os.path.expanduser("~/Android/Sdk"),
+        default=windows_home("Android", "Sdk"),
         help="Android SDK root directory (default: ~/Android/Sdk)",
     )
     parser.add_argument(
@@ -203,7 +203,7 @@ def install_cmdline_tools(os_name, sdk_root):
         else:
             shutil.move(extract_dir, tools_target)
 
-        if os.name != "nt":
+        if os_name != "windows":
             bin_dir = os.path.join(tools_target, "bin")
             if os.path.isdir(bin_dir):
                 for f in os.listdir(bin_dir):
@@ -215,7 +215,7 @@ def install_cmdline_tools(os_name, sdk_root):
 
 
 def _android_path(sdk_root):
-    ext = ".bat" if os.name == "nt" else ""
+    ext = ".bat" if Platform.detect().is_windows else ""
     p = os.path.join(sdk_root, "cmdline-tools", "latest", "bin", "android" + ext)
     if not os.path.isfile(p):
         log(f"Error: 'android' CLI not found at {p}", "red")
@@ -294,7 +294,7 @@ def main():
 
     log("", "reset")
     log(f"Android SDK ready: ANDROID_HOME={sdk_root}", "green")
-    if sys.platform == "win32":
+    if os_name == "windows":
         log(f'  Add to PATH: {sdk_root}\\platform-tools', "green")
         if args.install_emulator:
             log(f'  Add to PATH: {sdk_root}\\emulator', "green")

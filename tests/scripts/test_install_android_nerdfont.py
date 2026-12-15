@@ -412,6 +412,26 @@ class TestTermuxNerdFont(unittest.TestCase):
         self.assertTrue(os.path.exists(dest))
 
 
+class TestAndroidSdkPaths(unittest.TestCase):
+    def test_default_sdk_root_uses_windows_profile(self):
+        profile = os.path.join(os.sep, "win", "me")
+        with mock.patch.dict(os.environ, {"USERPROFILE": profile}), \
+                mock.patch("sys.argv", ["install_android_sdk"]):
+            args = sdk.parse_args()
+        self.assertEqual(args.sdk_root, os.path.join(profile, "Android", "Sdk"))
+
+    def test_msys_finds_the_batch_file(self):
+        root = _loader.tempdir()
+        bin_dir = os.path.join(root, "cmdline-tools", "latest", "bin")
+        os.makedirs(bin_dir)
+        bat = os.path.join(bin_dir, "android.bat")
+        with open(bat, "w") as f:
+            f.write("@echo off\n")
+        p1, p2, p3 = patch_platform("MSYS_NT-10.0-19045", "AMD64")
+        with p1, p2, p3:
+            self.assertEqual(sdk._android_path(root), bat)
+
+
 class TestAndroidLicencePrompts(unittest.TestCase):
     """sdkmanager asks one y/N question per licence.
 

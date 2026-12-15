@@ -29,7 +29,7 @@ import urllib.parse
 from dataclasses import dataclass
 from typing import Callable, Optional
 
-from _shared import Platform, download, fetch_json, log
+from _shared import Platform, download, fetch_json, log, windows_home
 
 REGISTRY = "https://registry.npmjs.org"
 HEADERS = {"User-Agent": "dotfiles-installer"}
@@ -119,7 +119,7 @@ def verify_integrity(path, integrity):
 
 
 def layout(tool, p, home=None):
-    home = home or os.path.expanduser("~")
+    home = home or windows_home()
     bin_dir = os.path.join(home, ".local", "bin")
     if p.is_android:
         state_home = os.environ.get("XDG_STATE_HOME") or os.path.join(home, ".local", "state")

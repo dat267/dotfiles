@@ -4,27 +4,27 @@ import os
 import platform
 import sys
 
-from _shared import install_release_binary, log, windows_home
+from _shared import Platform, install_release_binary, log, windows_home
 
 INSTALL_DIR = windows_home(".local", "bin")
 
 def get_platform_filename():
-    system = platform.system().lower()
+    p = Platform.detect()
     machine = platform.machine().lower()
 
-    if system in ("linux", "android"):
+    if p.os == "linux" or p.is_android:
         if machine in ("aarch64", "arm64"):
             return "fnm-arm64"
         elif "arm" in machine:
             return "fnm-arm32"
         else:
             return "fnm-linux"
-    elif system == "windows":
+    elif p.os == "windows":
         return "fnm-windows"
-    elif system == "darwin":
+    elif p.os == "darwin":
         return "fnm-macos"
     else:
-        log(f"Error: OS '{system}' is not supported.", "red")
+        log(f"Error: OS '{p.os}' is not supported.", "red")
         sys.exit(1)
 
 

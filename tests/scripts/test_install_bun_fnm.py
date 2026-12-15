@@ -33,6 +33,9 @@ class TestBunPlatformSuffix(unittest.TestCase):
     def test_windows(self):
         self.assertEqual(self.select("Windows", "AMD64"), "windows-x64")
 
+    def test_msys_reports_windows(self):
+        self.assertEqual(self.select("MSYS_NT-10.0-19045", "AMD64"), "windows-x64")
+
     def test_darwin_x64(self):
         self.assertEqual(self.select("Darwin", "x86_64"), "darwin-x64")
 
@@ -81,6 +84,9 @@ class TestFnmPlatformFilename(unittest.TestCase):
 
     def test_windows(self):
         self.assertEqual(self.select("Windows", "AMD64"), "fnm-windows")
+
+    def test_msys_reports_windows(self):
+        self.assertEqual(self.select("MSYS_NT-10.0-19045", "AMD64"), "fnm-windows")
 
     def test_macos(self):
         self.assertEqual(self.select("Darwin", "x86_64"), "fnm-macos")

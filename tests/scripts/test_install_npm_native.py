@@ -105,6 +105,12 @@ class TestHelpers(unittest.TestCase):
         self.assertEqual(lay.launcher, os.path.join("/h", ".local", "bin", "opencode"))
         self.assertEqual(lay.state, os.path.join("/h", ".local", "state", "opencode-termux"))
 
+    def test_layout_defaults_to_windows_profile(self):
+        profile = os.path.join(os.sep, "win", "me")
+        with mock.patch.dict(os.environ, {"USERPROFILE": profile}):
+            lay = npm.layout(claude.TOOL, P("windows", "x64", posix_python=True))
+        self.assertEqual(lay.binary, os.path.join(profile, ".local", "bin", "claude.exe"))
+
     def test_run_argv(self):
         self.assertEqual(npm.run_argv(P("android", "arm64"), "/b"), ["grun", "/b"])
         self.assertEqual(npm.run_argv(P("linux", "x64"), "/b"), ["/b"])

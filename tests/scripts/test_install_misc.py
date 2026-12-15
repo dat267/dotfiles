@@ -81,6 +81,13 @@ class TestFirefoxGuard(unittest.TestCase):
                 firefox.main()
             self.assertEqual(ctx.exception.code, 0)
 
+    def test_msys_installs_windows_build(self):
+        with mock.patch("sys.argv", ["install_firefox"]), mock.patch.object(
+            firefox.platform, "system", return_value="MSYS_NT-10.0-19045"
+        ), mock.patch.object(firefox, "install_windows") as install:
+            firefox.main()
+        install.assert_called_once()
+
 
 class TestGoCleanDirectory(unittest.TestCase):
     def test_removes_existing(self):

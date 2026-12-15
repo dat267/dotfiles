@@ -22,7 +22,7 @@ def _ipv4_only_getaddrinfo(host, port, family=0, *args, **kwargs):
 socket.getaddrinfo = _ipv4_only_getaddrinfo
 
 BIN_DIR = windows_home(".local", "bin")
-SHARE_DIR = os.path.expanduser("~/.local/share")
+SHARE_DIR = windows_home(".local", "share")
 
 
 def init_dirs():
@@ -372,7 +372,7 @@ INSTALL_RECIPES = {
 
 def manifest_path():
     """Deployed location of the shared LSP server manifest."""
-    return os.path.expanduser("~/.config/nvim/lsp-servers.json")
+    return windows_home(".config", "nvim", "lsp-servers.json")
 
 
 def load_manifest(path=None):

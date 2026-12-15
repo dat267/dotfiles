@@ -7,7 +7,7 @@ import sys
 import tempfile
 import zipfile
 
-from _shared import download, log, windows_home
+from _shared import Platform, download, log, windows_home
 
 def clean_directory(path):
     if os.path.exists(path):
@@ -72,8 +72,8 @@ def main():
     parser = argparse.ArgumentParser(description="Install Firefox (Windows only, portable zip).")
     parser.parse_args()
 
-    system = platform.system().lower()
-    if system != "windows":
+    p = Platform.detect()
+    if not p.is_windows:
         log(
             f"Notice: Firefox installation via script is designed for Windows only.\n"
             f"On {platform.system()}, please install Firefox via the system package manager (e.g. apt, pacman, brew).",

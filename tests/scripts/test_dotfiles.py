@@ -1,4 +1,5 @@
 import io
+import os
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
@@ -45,6 +46,12 @@ class TestRunCmd(unittest.TestCase):
 class TestDefaults(unittest.TestCase):
     def test_default_path(self):
         self.assertEqual(df.DEFAULT_PATH, "chezmoi")
+
+    def test_msys_uses_the_windows_local_dir(self):
+        with mock.patch("platform.system", return_value="MSYS_NT-10.0-19045"), \
+                mock.patch("platform.machine", return_value="AMD64"), \
+                mock.patch.dict(os.environ, {"APPDATA": r"C:\Users\me\AppData\Roaming"}):
+            self.assertEqual(df.local_chezmoi_dir(), os.path.join(r"C:\Users\me\AppData\Roaming", "chezmoi"))
 
 
 

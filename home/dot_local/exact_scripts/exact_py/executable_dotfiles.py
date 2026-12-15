@@ -2,14 +2,21 @@
 import argparse
 import getpass
 import os
-import platform
 import shutil
 import subprocess
 import sys
 from datetime import datetime
 
+from _shared import Platform
+
 DEFAULT_REMOTE = os.environ.get("DOTFILES_REMOTE", "")
 DEFAULT_PATH = "chezmoi"
+
+
+def local_chezmoi_dir():
+    if Platform.detect().is_windows:
+        return os.path.join(os.environ.get("APPDATA", ""), "chezmoi")
+    return os.path.expanduser("~/.local/share/chezmoi")
 
 
 def run_cmd(args, cwd=None, dry_run=False):
@@ -140,10 +147,7 @@ def main():
             file=sys.stderr,
         )
         sys.exit(1)
-    if platform.system() == "Windows":
-        local_dir = os.path.join(os.environ.get("APPDATA", ""), "chezmoi")
-    else:
-        local_dir = os.path.expanduser("~/.local/share/chezmoi")
+    local_dir = local_chezmoi_dir()
     gcs_target = f"{args.remote}:{args.path}"
     if args.command == "up":
         if git_has_changes(local_dir):
