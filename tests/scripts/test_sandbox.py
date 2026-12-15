@@ -693,7 +693,7 @@ class MainTest(unittest.TestCase):
                     rc = self.run_main(profile, env=env)
                 self.assertEqual(rc, 2)
                 self.assertEqual(self.calls, [])
-                self.assertIn(runtime, err.getvalue())
+                self.assertIn(os.path.normpath(runtime), err.getvalue())
 
         self.each(check)
 
@@ -719,7 +719,7 @@ class MainTest(unittest.TestCase):
                         rc = self.run_main(profile, env=env)
                     self.assertEqual(rc, 2)
                     self.assertEqual(self.calls, [])
-                    self.assertIn(runtime, err.getvalue())
+                    self.assertIn(os.path.normpath(runtime), err.getvalue())
 
         self.each(check)
 
