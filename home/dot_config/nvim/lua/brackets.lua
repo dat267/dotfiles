@@ -13,20 +13,44 @@ local bracket_pairs = {
   ["`"] = "`",
 }
 
+local handled_chars = {}
+for open, close in pairs(bracket_pairs) do
+  handled_chars[open] = true
+  handled_chars[close] = true
+end
+
 -- True when the cursor sits in a string/comment/character region (so quotes
 -- and brackets typed there don't get auto-paired).
 local function in_special_region()
-  local row, col = vim.fn.line("."), vim.fn.col(".")
-  local name = ""
-  local ok = pcall(function()
-    name = vim.fn.synIDattr(vim.fn.synID(row, col, 1), "name")
-  end)
-  if not ok then
-    return false
+  local line = vim.api.nvim_get_current_line()
+  local row, col = unpack(vim.api.nvim_win_get_cursor(0))
+  -- At the end of a line col points one past the last character; inspect both
+  -- sides of the insertion point so the region is still recognized there.
+  for _, c in ipairs({ col, col - 1 }) do
+    if c >= 0 and c <= #line then
+      local ok, captures = pcall(vim.treesitter.get_captures_at_pos, 0, row - 1, c)
+      if ok then
+        for _, capture in ipairs(captures) do
+          local name = capture.capture or ""
+          if name:find("^string") or name:find("^comment") or name:find("^character") then
+            return true
+          end
+        end
+      end
+    end
   end
-  return name:find("String") ~= nil
-    or name:find("Comment") ~= nil
-    or name:find("Character") ~= nil
+  row, col = vim.fn.line("."), vim.fn.col(".")
+  for _, c in ipairs({ col, col - 1 }) do
+    if c >= 1 and c <= #line then
+      local ok, name = pcall(function()
+        return vim.fn.synIDattr(vim.fn.synID(row, c, 1), "name")
+      end)
+      if ok and (name:find("String") or name:find("Comment") or name:find("Character")) then
+        return true
+      end
+    end
+  end
+  return false
 end
 
 -- Char immediately after the cursor on the current line, or "".
@@ -47,14 +71,13 @@ local autocmd = vim.api.nvim_create_autocmd
 autocmd("InsertCharPre", {
   callback = function()
     local char = vim.v.char
-    local closer = bracket_pairs[char]
-
-    -- Quote/backtick: never auto-pair inside strings/comments/characters.
-    if char == '"' or char == "'" or char == "`" then
-      if in_special_region() then
-        return
-      end
+    if not handled_chars[char] then
+      return
     end
+    if in_special_region() then
+      return
+    end
+    local closer = bracket_pairs[char]
 
     local next_char = char_after_cursor()
 
@@ -97,15 +120,19 @@ vim.keymap.set("i", "<BS>", function()
   vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(keys, true, false, true), "in", false)
 end, { desc = "smart backspace" })
 
--- <Tab> jumps past a closing bracket (or inserts a tab if not at one).
-vim.keymap.set("i", "<Tab>", function()
+-- <Tab> advances a snippet placeholder, jumps past a closing bracket, or
+-- inserts a tab. Snippet navigation comes first so brackets.lua does not hide it.
+vim.keymap.set({ "i", "s" }, "<Tab>", function()
   local after = char_after_cursor()
   if vim.tbl_contains(vim.tbl_values(bracket_pairs), after) then
     vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Right>", true, false, true), "in", false)
     return ""
   end
+  if vim.snippet.active({ direction = 1 }) then
+    return "<Cmd>lua vim.snippet.jump(1)<CR>"
+  end
   return "<Tab>"
-end, { expr = true, desc = "jump out of bracket" })
+end, { expr = true, desc = "next snippet placeholder or jump out of bracket" })
 
 -- Visual mode: wrap the selection with a bracket pair.
 for open, close in pairs(bracket_pairs) do
