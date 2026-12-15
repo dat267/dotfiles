@@ -173,9 +173,9 @@ def plan_writable(profile, workspace, mode, extra_rw=(), home=HOME,
         if not path:
             continue
         abspath = os.path.abspath(path)
-        if is_root(abspath):
-            continue
         real = os.path.realpath(abspath)
+        if is_root(abspath) or is_root(real):
+            continue
         if real in seen:
             continue
         if any(real == parent or real.startswith(parent + os.sep) for parent in kept):
@@ -297,7 +297,9 @@ def workspace_shadow(workspace, roots):
     for --chdir: bwrap aborts with "Can't chdir to ...". The mount that hides
     the workspace is deliberate, so the launch is refused instead.
     """
+    workspace = os.path.realpath(os.path.abspath(workspace))
     for root in roots:
+        root = os.path.realpath(os.path.abspath(root))
         if workspace == root or workspace.startswith(root.rstrip(os.sep) + os.sep):
             return root
     return None
@@ -400,7 +402,7 @@ def main(profile, argv=None, env=None, execvp=os.execvp, which=shutil.which,
         warn(profile, f"bwrap not found; running {profile.tool} without a sandbox", quiet)
         return run_tool()
 
-    workspace = os.path.abspath(env.get(profile.var("WORKSPACE")) or os.getcwd())
+    workspace = os.path.realpath(os.path.abspath(env.get(profile.var("WORKSPACE")) or os.getcwd()))
     if not isdir(workspace):
         warn(profile, f"workspace is not a directory: {workspace}", quiet=False)
         return 2

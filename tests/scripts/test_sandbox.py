@@ -139,6 +139,22 @@ class PlanWritableTest(unittest.TestCase):
 
         self.each(check)
 
+    def test_symlink_to_root_refused(self):
+        def check(profile):
+            with tempfile.TemporaryDirectory() as tmp:
+                link = os.path.join(tmp, "root-link")
+                try:
+                    os.symlink(ROOT, link, target_is_directory=True)
+                except (OSError, NotImplementedError):
+                    self.skipTest("symlinks unavailable")
+                ws = os.path.join(tmp, "project")
+                got = sandbox.plan_writable(profile, ws, "ww", extra_rw=[link],
+                                            home=HOME, exists=self.exists_all, env={})
+                self.assertNotIn(norm(ROOT), got)
+                self.assertNotIn(norm(link), got)
+
+        self.each(check)
+
     def test_nested_duplicate_dropped(self):
         def check(profile):
             repos = os.path.join(HOME, "repos")
@@ -647,6 +663,37 @@ class MainTest(unittest.TestCase):
         def check(profile):
             self.run_main(profile, env={profile.var("WORKSPACE"): ROOT})
             self.assertEqual(self.calls[0][0], f"/usr/bin/{profile.tool}")
+
+        self.each(check)
+
+    def test_symlink_to_root_workspace_falls_back(self):
+        def check(profile):
+            with tempfile.TemporaryDirectory() as tmp:
+                link = os.path.join(tmp, "root-link")
+                try:
+                    os.symlink(ROOT, link, target_is_directory=True)
+                except (OSError, NotImplementedError):
+                    self.skipTest("symlinks unavailable")
+                self.run_main(profile, env={profile.var("WORKSPACE"): link})
+                self.assertEqual(self.calls[0][0], f"/usr/bin/{profile.tool}")
+
+        self.each(check)
+
+    def test_workspace_symlink_into_masked_tree_is_refused(self):
+        def check(profile):
+            runtime = "/run/user/1000"
+            with tempfile.TemporaryDirectory() as tmp:
+                link = os.path.join(tmp, "runtime-link")
+                try:
+                    os.symlink(os.path.join(runtime, "proj"), link, target_is_directory=True)
+                except (OSError, NotImplementedError):
+                    self.skipTest("symlinks unavailable")
+                env = {profile.var("WORKSPACE"): link, "XDG_RUNTIME_DIR": runtime}
+                with contextlib.redirect_stderr(io.StringIO()) as err:
+                    rc = self.run_main(profile, env=env)
+                self.assertEqual(rc, 2)
+                self.assertEqual(self.calls, [])
+                self.assertIn(runtime, err.getvalue())
 
         self.each(check)
 
