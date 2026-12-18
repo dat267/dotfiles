@@ -81,7 +81,7 @@ const CATALOG: CompactEntry[] = [
 		id: "claude-sonnet-4-6", name: "Claude Sonnet 4.6", reasoning: true, vision: true,
 		efforts: ["low", "medium", "high", "xhigh", "max"],
 		cost: { input: 3, output: 15, cacheRead: 0.3, cacheWrite: 3.75 },
-		contextWindow: 1_000_000, maxTokens: 64_000,
+		contextWindow: 1_000_000, maxTokens: 128_000,
 	},
 	{
 		id: "claude-fable-5-1", name: "Claude Fable 5.1", reasoning: true, vision: true,
@@ -254,7 +254,7 @@ const CATALOG: CompactEntry[] = [
 		id: "MiniMaxAI/MiniMax-M3", name: "MiniMax M3", reasoning: true, vision: true,
 		efforts: ["low", "medium", "high"],
 		cost: { input: 0.3, output: 1.2, cacheRead: 0.06, cacheWrite: 0 },
-		contextWindow: 1_000_000, maxTokens: 512_000,
+		contextWindow: 1_000_000, maxTokens: 524_288,
 	},
 	{
 		id: "MiniMaxAI/MiniMax-M2.7", name: "MiniMax M2.7", reasoning: true,
@@ -282,7 +282,7 @@ const CATALOG: CompactEntry[] = [
 		id: "Qwen/Qwen3.8-27B", name: "Qwen 3.8 27B", reasoning: true, vision: true,
 		efforts: ["low", "medium", "xhigh"],
 		cost: { input: 0.4, output: 3, cacheRead: 0.04, cacheWrite: 0 },
-		contextWindow: 262_144, maxTokens: 32_768,
+		contextWindow: 262_144, maxTokens: 131_072,
 	},
 	{
 		id: "Qwen/Qwen3.8-Flash", name: "Qwen 3.8 Flash", reasoning: true, vision: true,
@@ -298,7 +298,7 @@ const CATALOG: CompactEntry[] = [
 	{
 		id: "Qwen/Qwen3.7-Plus", name: "Qwen 3.7 Plus", reasoning: true, vision: true,
 		cost: { input: 0.4, output: 1.6, cacheRead: 0.08, cacheWrite: 0.5 },
-		contextWindow: 1_000_000, maxTokens: 64_000,
+		contextWindow: 1_000_000, maxTokens: 131_072,
 	},
 	{
 		id: "Qwen/Qwen3.7-Flash", name: "Qwen 3.7 Flash", reasoning: true, vision: true,
@@ -337,7 +337,7 @@ const CATALOG: CompactEntry[] = [
 		id: "tencent/hy4-preview", name: "Tencent Hy4 Preview", reasoning: true,
 		efforts: ["low", "medium", "high"],
 		cost: { input: 0.834, output: 2.501, cacheRead: 0.042, cacheWrite: 0 },
-		contextWindow: 1_048_576, maxTokens: 64_000,
+		contextWindow: 1_048_576, maxTokens: 65_536,
 	},
 	{
 		id: "google/gemini-3.8-flash", name: "Gemini 3.8 Flash", reasoning: true, vision: true,
@@ -411,21 +411,9 @@ const CATALOG: CompactEntry[] = [
 		contextWindow: 1_048_576, maxTokens: 131_072,
 	},
 	{
-		id: "meta/muse-spark-1.2-contributor", name: "Muse Spark 1.2 Contributor", reasoning: true, vision: true,
-		efforts: ["low", "medium", "high", "xhigh"],
-		cost: { input: 0.1, output: 0.2, cacheRead: 0.002, cacheWrite: 0 },
-		contextWindow: 1_048_576, maxTokens: 131_072,
-	},
-	{
 		id: "meta/muse-spark-1.3", name: "Muse Spark 1.3", reasoning: true, vision: true,
 		efforts: ["low", "medium", "high", "xhigh", "max"],
 		cost: { input: 1.25, output: 4.25, cacheRead: 0.15, cacheWrite: 0 },
-		contextWindow: 1_048_576, maxTokens: 131_072,
-	},
-	{
-		id: "meta/muse-spark-1.3-contributor", name: "Muse Spark 1.3 Contributor", reasoning: true, vision: true,
-		efforts: ["low", "medium", "high", "xhigh"],
-		cost: { input: 0.1, output: 0.2, cacheRead: 0.002, cacheWrite: 0 },
 		contextWindow: 1_048_576, maxTokens: 131_072,
 	},
 	{
@@ -531,7 +519,7 @@ const CATALOG: CompactEntry[] = [
 		id: "minimax/minimax-m3.1-flash", name: "MiniMax-M3.1-Flash", reasoning: true, vision: true,
 		efforts: ["low", "medium", "high", "xhigh", "max"],
 		cost: { input: 0.15, output: 0.6, cacheRead: 0.015, cacheWrite: 0 },
-		contextWindow: 1_000_000, maxTokens: 512_000,
+		contextWindow: 1_000_000, maxTokens: 524_288,
 	},
 	{
 		id: "ornith/ornith-1.5-122b", name: "Ornith 1.5 122B", reasoning: true, vision: true,
@@ -576,19 +564,15 @@ const CATALOG: CompactEntry[] = [
 		contextWindow: 1_048_576, maxTokens: 131_072,
 	},
 	{
-		id: "stepfun/Step-5-Preview", name: "Step 5 Preview", reasoning: true, vision: true,
-		efforts: ["low", "medium", "high"],
-		cost: { input: 1, output: 2.7, cacheRead: 0.05, cacheWrite: 0 },
-		contextWindow: 1_000_000, maxTokens: 1_000_000,
-	},
-	{
-		id: "tencent/hy4", name: "Tencent Hy4", reasoning: true,
-		cost: { input: 0.417, output: 1.2505, cacheRead: 0.021, cacheWrite: 0 },
+		id: "tencent/hy4", name: "Tencent Hy4", reasoning: true, vision: true,
+		efforts: ["high"],
+		cost: { input: 0.834, output: 2.501, cacheRead: 0.042, cacheWrite: 0 },
 		contextWindow: 1_024_000, maxTokens: 65_536,
 	},
 	{
-		id: "tencent/hy4-flash", name: "Tencent Hy4 Flash", reasoning: true,
-		cost: { input: 0.035, output: 0.1405, cacheRead: 0.0015, cacheWrite: 0 },
+		id: "tencent/hy4-flash", name: "Tencent Hy4 Flash", reasoning: true, vision: true,
+		efforts: ["high"],
+		cost: { input: 0.07, output: 0.281, cacheRead: 0.003, cacheWrite: 0 },
 		contextWindow: 1_024_000, maxTokens: 65_536,
 	},
 	{
@@ -617,11 +601,6 @@ const CATALOG: CompactEntry[] = [
 		id: "thinkingmachines/inkling-2-mini", name: "Inkling 2 Mini", reasoning: true,
 		cost: { input: 0.075, output: 0.3, cacheRead: 0.015, cacheWrite: 0 },
 		contextWindow: 1_048_576, maxTokens: 65_536,
-	},
-	{
-		id: "recursive/flint-v1.0:free", name: "Flint", reasoning: true,
-		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-		contextWindow: 262_144, maxTokens: 235_929,
 	},
 	{
 		id: "stealth/glyph-cluster:free", name: "Glyph Cluster", reasoning: true,
@@ -669,6 +648,12 @@ const CATALOG: CompactEntry[] = [
 		efforts: ["low", "medium", "high"],
 		cost: { input: 1.36, output: 4.18, cacheRead: 0.14, cacheWrite: 0 },
 		contextWindow: 524_288, maxTokens: 262_144,
+	},
+	{
+		id: "meta/muse-ember-1.1", name: "Muse Ember 1.1", reasoning: true, vision: true,
+		efforts: ["low", "medium", "high", "xhigh", "max"],
+		cost: { input: 0.07, output: 0.35, cacheRead: 0.002, cacheWrite: 0 },
+		contextWindow: 1_048_576, maxTokens: 524_288,
 	},
 ];
 

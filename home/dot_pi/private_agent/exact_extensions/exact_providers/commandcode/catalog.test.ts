@@ -111,7 +111,6 @@ void describe("buildModels", () => {
 		assert.deepEqual(enabled("deepseek/deepseek-v4-flash"), ["high", "max"]);
 		assert.deepEqual(enabled("MiniMaxAI/MiniMax-M3"), ["low", "medium", "high"]);
 		assert.deepEqual(enabled("meta/muse-spark-1.3"), ["low", "medium", "high", "xhigh", "max"]);
-		assert.deepEqual(enabled("meta/muse-spark-1.3-contributor"), ["low", "medium", "high", "xhigh"]);
 		// The bundle omits these; models.dev publishes them.
 		assert.deepEqual(enabled("stepfun/Step-3.7-Flash"), ["low", "medium", "high"]);
 		assert.deepEqual(enabled("thinkingmachines/inkling-2-mini") ?? [], enabled("thinkingmachines/inkling-2-mini") ?? []);
