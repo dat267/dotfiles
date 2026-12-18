@@ -22,9 +22,9 @@ Linux, Windows, and Android (Termux) share most of the configuration. Templates 
 
 `dot_pi/private_agent/` holds Pi's settings, themes, extensions, and skills. Extensions deploy to `~/.pi/agent/extensions/` and skills to `~/.pi/agent/skills/`, which opencode's config also points at. That config registers the Command Code provider against its OpenAI-compatible endpoint, reading `COMMAND_CODE_API_KEY` or `CMD_API_KEY`.
 
-The extensions register the Command Code, ClinePass and hyper providers, sync each session onto the default model, draw the footer, push a notification when Pi settles, and turn tools on and off from inside the TUI with `/tools`.
+The extensions register the Command Code, ClinePass, hyper and OpenDesign providers, sync each session onto the default model, draw the footer, push a notification when Pi settles, and turn tools on and off from inside the TUI with `/tools`.
 
-Each provider keeps its models in a static catalog under `exact_providers/`, because pi starts with `allowNetwork=false` and a `fetchModels` overlay would restore stale entries from the models store. `tools/pi_provider_catalog.py` refreshes those catalogs from the upstream sources and preserves the curation each file carries: display names, order, and an exclusion set that keeps a served but plan-gated or dominated model out of `buildModels()`.
+Each provider keeps its models in a static catalog under `exact_providers/`, because pi starts with `allowNetwork=false` and a `fetchModels` overlay would restore stale entries from the models store. `tools/pi_provider_catalog.py` refreshes the hyper, Command Code and OpenDesign catalogs from their upstream sources and preserves the curation each file carries: display names, order, and an exclusion set that keeps a served but plan-gated or dominated model out of `buildModels()`. OpenDesign's rates come from its public model-prices endpoint; its ids and limits use models.dev metadata.
 
 `modify_private_settings.json` merges the managed settings into `settings.json` instead of replacing it, so settings Pi or the user wrote survive, and keeps the file at 0600, the mode Pi writes. `models.json` is not managed: every model keeps the context window its provider catalog advertises.
 

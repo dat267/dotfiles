@@ -412,5 +412,143 @@ class CliCase(unittest.TestCase):
         self.assertIn("glm-5.3-flash", models)
 
 
+OPENDESIGN_PAYLOAD = {
+    "data": [
+        {
+            "model": "claude-sonnet-5.5",
+            "pricing": {"input": 2, "output": 10, "cacheRead": 0.2, "cacheWrite": 2.5},
+        },
+        {
+            "model": "deepseek-v4.1-flash",
+            "pricing": {"input": 0.3, "output": 1.2, "cacheRead": 0.006},
+        },
+        {
+            "model": "deepseek-v4.1-flash-eco",
+            "pricing": {"input": 0.3, "output": 1.2, "cacheRead": 0.006},
+        },
+        {"model": "unknown-model", "pricing": {"input": 1, "output": 2}},
+        {"model": "no-price", "pricing": {}},
+    ]
+}
+
+OPENDESIGN_DEV_PAYLOAD = {
+    "anthropic": {
+        "models": {
+            "claude-sonnet-5-5": {
+                "name": "Claude Sonnet 5.5",
+                "reasoning": True,
+                "reasoning_options": [
+                    {"type": "effort", "values": ["max", "low", "off", "medium"]}
+                ],
+                "modalities": {"input": ["text", "image"]},
+                "limit": {"context": 1000000, "output": 2000000},
+            }
+        }
+    },
+    "tencent-tokenhub": {
+        "models": {
+            "deepseek-v4.1-flash": {
+                "name": "DeepSeek V4.1 Flash",
+                "reasoning": True,
+                "reasoning_options": [{"type": "effort", "values": ["low", "high", "max"]}],
+                "modalities": {"input": ["text", "image"]},
+                "limit": {"context": 1000000, "output": 384000},
+            }
+        }
+    },
+    "opencode": {
+        "models": {
+            "deepseek-v4.1-flash": {
+                "name": "Other",
+                "reasoning": True,
+                "modalities": {"input": ["text"]},
+                "limit": {"context": 128000, "output": 128000},
+            }
+        }
+    },
+}
+
+
+class OpenDesignSourceCase(unittest.TestCase):
+    def test_maps_public_prices_and_treats_missing_cache_rates_as_zero(self):
+        prices = catalog_tool.opendesign_prices(OPENDESIGN_PAYLOAD)
+        self.assertEqual(prices["claude-sonnet-5.5"]["cacheWrite"], 2.5)
+        self.assertEqual(prices["deepseek-v4.1-flash"]["cacheRead"], 0.006)
+        self.assertEqual(prices["deepseek-v4.1-flash"]["cacheWrite"], 0)
+        self.assertIsNone(prices["no-price"]["input"])
+
+    def test_merges_models_dev_metadata_by_family_and_normalized_id(self):
+        models = catalog_tool.opendesign_models(
+            catalog_tool.opendesign_prices(OPENDESIGN_PAYLOAD), OPENDESIGN_DEV_PAYLOAD
+        )
+        claude = models["claude-sonnet-5.5"]
+        self.assertEqual(claude["cost"], {"input": 2, "output": 10, "cacheRead": 0.2, "cacheWrite": 2.5})
+        self.assertEqual(claude["efforts"], ["low", "medium", "max"])
+        self.assertTrue(claude["vision"])
+        self.assertTrue(claude["reasoning"])
+        # An advertised output cap wider than the window is clamped.
+        self.assertEqual(claude["contextWindow"], 1000000)
+        self.assertEqual(claude["maxTokens"], 1000000)
+
+        deepseek = models["deepseek-v4.1-flash"]
+        self.assertEqual(deepseek["contextWindow"], 1000000)
+        self.assertEqual(deepseek["maxTokens"], 384000)
+        self.assertTrue(deepseek["vision"])
+
+    def test_eco_aliases_inherit_the_base_model_metadata(self):
+        models = catalog_tool.opendesign_models(
+            catalog_tool.opendesign_prices(OPENDESIGN_PAYLOAD), OPENDESIGN_DEV_PAYLOAD
+        )
+        self.assertEqual(models["deepseek-v4.1-flash-eco"]["contextWindow"], 1000000)
+        self.assertEqual(models["deepseek-v4.1-flash-eco"]["maxTokens"], 384000)
+        self.assertEqual(models["deepseek-v4.1-flash-eco"]["efforts"], ["low", "high", "max"])
+
+    def test_drops_models_with_no_published_metadata_or_pricing(self):
+        models = catalog_tool.opendesign_models(
+            catalog_tool.opendesign_prices(OPENDESIGN_PAYLOAD), OPENDESIGN_DEV_PAYLOAD
+        )
+        self.assertNotIn("unknown-model", models)
+        self.assertNotIn("no-price", models)
+
+    def test_keeps_file_metadata_when_models_dev_lacks_a_known_model(self):
+        current = {
+            "unknown-model": {
+                "name": "Known Name",
+                "reasoning": True,
+                "vision": False,
+                "efforts": ["high"],
+                "contextWindow": 500000,
+                "maxTokens": 64000,
+            }
+        }
+        models = catalog_tool.opendesign_models(
+            catalog_tool.opendesign_prices(OPENDESIGN_PAYLOAD),
+            OPENDESIGN_DEV_PAYLOAD,
+            current=current,
+        )
+        known = models["unknown-model"]
+        self.assertEqual(known["name"], "Known Name")
+        self.assertEqual(known["maxTokens"], 64000)
+        self.assertEqual(known["cost"]["input"], 1)
+
+    def test_sources_fetches_public_prices_and_models_dev(self):
+        seen = []
+        payloads = {
+            catalog_tool.OPENDESIGN_URL: OPENDESIGN_PAYLOAD,
+            catalog_tool.MODELS_DEV_URL: OPENDESIGN_DEV_PAYLOAD,
+        }
+
+        def opener(request, timeout=0):
+            seen.append(request.full_url)
+            return FakeResponse(payloads[request.full_url])
+
+        tmp = _loader.tempdir()
+        with mock.patch.object(catalog_tool, "CACHE_DIR", catalog_tool.Path(tmp) / "cache"):
+            models = catalog_tool.opendesign_sources(opener=opener)
+        self.assertIn(catalog_tool.OPENDESIGN_URL, seen)
+        self.assertIn(catalog_tool.MODELS_DEV_URL, seen)
+        self.assertIn("claude-sonnet-5.5", models)
+
+
 if __name__ == "__main__":
     unittest.main()

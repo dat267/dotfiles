@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """pi_provider_catalog: sync the provider catalogs against their sources.
 
-Two extensions in exact_providers keep a static model catalog:
+Three extensions in exact_providers keep a static model catalog:
 
   hyper        GET https://hyper.charm.land/v1/models publishes every data
                field the catalog needs (context window, output cap, effort
@@ -11,8 +11,12 @@ Two extensions in exact_providers keep a static model catalog:
                vision flag. Those come from two secondary sources, in order:
                the CLI's own bundled catalog (command-code dist, which also
                carries the reasoning effort levels) then models.dev.
+  opendesign   GET https://amr-api.open-design.ai/api/v1/public/model-prices
+               publishes the served ids and rates without auth; models.dev
+               fills limits, vision flags and effort levels. Models are
+               plan-gated, so there is no exclusion set.
 
-Both sources are merged into the same compact record the catalogs store, and
+All sources are merged into the same compact record the catalogs store, and
 data fields are rewritten from them. Display names and model selection stay
 curated: names are kept from the file, and ids in the file keep their order
 while new ids are appended.
@@ -50,6 +54,7 @@ USER_AGENT = "pi-provider-catalog/1.0"
 
 HYPER_URL = "https://hyper.charm.land/v1/models"
 COMMANDCODE_URL = "https://api.commandcode.ai/provider/v1/models"
+OPENDESIGN_URL = "https://amr-api.open-design.ai/api/v1/public/model-prices"
 MODELS_DEV_URL = "https://models.dev/api.json"
 
 
@@ -448,6 +453,155 @@ def hyper_sources(opener=None, offline=False):
     return hyper_models(payload)
 
 
+# --- opendesign ----------------------------------------------------------
+
+# OpenDesign's public ids use dotted versions; models.dev keys use hyphens.
+OPENDESIGN_ALIASES = {
+    "deepseek-v4.1-flash-eco": "deepseek-v4.1-flash",
+    "deepseek-v4.1-flash-eco-1214": "deepseek-v4.1-flash",
+}
+# Provider blocks in models.dev to try first for a model family, so metadata
+# comes from the vendor rather than an arbitrary gateway block.
+OPENDESIGN_FAMILY_PROVIDERS = (
+    ("claude-", "anthropic"),
+    ("gpt-", "openai"),
+    ("deepseek-", "deepseek"),
+    ("gemini-", "google"),
+    ("glm-", "zai"),
+    ("grok-", "xai"),
+    ("kimi-", "moonshotai"),
+    ("mimo-", "xiaomi"),
+    ("minimax-", "minimax"),
+    ("muse-", "meta"),
+    ("qwen", "alibaba"),
+    ("hy4", "tencent-tokenhub"),
+)
+OPENDESIGN_PROVIDER_ORDER = (
+    "anthropic", "openai", "deepseek", "google", "zai", "xai",
+    "moonshotai", "xiaomi", "minimax", "meta", "alibaba",
+    "tencent-tokenhub", "tencent-token-plan", "zhipuai", "opencode",
+    "opencode-go", "hyper",
+)
+
+
+def _dev_norm(mid):
+    return re.sub(r"[^a-z0-9]+", "", mid.lower())
+
+
+def _dev_record(raw):
+    efforts = []
+    for option in raw.get("reasoning_options") or []:
+        if option.get("type") == "effort":
+            efforts += option.get("values") or []
+    modalities = (raw.get("modalities") or {}).get("input") or []
+    limit = raw.get("limit") or {}
+    return {
+        "name": raw.get("name"),
+        "reasoning": raw.get("reasoning"),
+        "contextWindow": limit.get("context"),
+        "maxTokens": limit.get("output"),
+        "vision": "image" in modalities,
+        "efforts": [e for e in EFFORTS if e in efforts],
+    }
+
+
+def opendesign_prices(payload):
+    """model -> rates from OpenDesign's public model-prices response."""
+    prices = {}
+    for raw in payload.get("data", []):
+        mid = raw.get("model")
+        if not isinstance(mid, str) or not mid:
+            continue
+        pricing = raw.get("pricing") or {}
+        prices[mid] = {
+            "input": _float(pricing.get("input")),
+            "output": _float(pricing.get("output")),
+            "cacheRead": _float(pricing.get("cacheRead")) or 0.0,
+            "cacheWrite": _float(pricing.get("cacheWrite")) or 0.0,
+        }
+    return prices
+
+
+def opendesign_models(prices, dev_payload, current=None):
+    """Merge OpenDesign's public rates with models.dev metadata."""
+    index = {}
+    for provider, block in (dev_payload or {}).items():
+        for mid, raw in ((block or {}).get("models") or {}).items():
+            index.setdefault(_dev_norm(mid), []).append((provider, raw))
+
+    def resolve(mid):
+        candidates = [mid]
+        seen = {mid}
+        key = mid
+        while True:
+            nxt = OPENDESIGN_ALIASES.get(key)
+            if nxt is None:
+                nxt = re.sub(r"-(?:eco|1214|eco-1214)$", "", key)
+                if nxt == key:
+                    break
+            if nxt in seen:
+                break
+            seen.add(nxt)
+            candidates.append(nxt)
+            key = nxt
+        family = next((name for prefix, name in OPENDESIGN_FAMILY_PROVIDERS
+                       if mid.startswith(prefix)), None)
+        for candidate in candidates:
+            hits = index.get(_dev_norm(candidate))
+            if not hits:
+                continue
+            if family:
+                for provider, raw in hits:
+                    if provider == family:
+                        return raw
+            for preferred in OPENDESIGN_PROVIDER_ORDER:
+                for provider, raw in hits:
+                    if provider == preferred:
+                        return raw
+            return hits[0][1]
+        return None
+
+    merged = {}
+    current = current or {}
+    for mid, cost in prices.items():
+        if cost.get("input") is None:
+            continue
+        raw = resolve(mid)
+        if raw is None:
+            old = current.get(mid)
+            if old is None:
+                continue
+            meta = {
+                "name": old["name"],
+                "reasoning": old["reasoning"],
+                "contextWindow": old["contextWindow"],
+                "maxTokens": old["maxTokens"],
+                "vision": old["vision"],
+                "efforts": old["efforts"],
+            }
+        else:
+            meta = _dev_record(raw)
+        context_window = meta["contextWindow"]
+        output_cap = meta["maxTokens"] or (current.get(mid) or {}).get("maxTokens") or context_window
+        max_tokens = min(output_cap, context_window) if context_window else output_cap
+        if not context_window or not max_tokens:
+            continue
+        reasoning = meta["reasoning"]
+        if reasoning is None:
+            reasoning = bool(meta["efforts"])
+        merged[mid] = {
+            "id": mid,
+            "name": meta["name"] or mid,
+            "reasoning": bool(reasoning),
+            "vision": bool(meta["vision"]),
+            "efforts": meta["efforts"],
+            "cost": cost,
+            "contextWindow": context_window,
+            "maxTokens": max_tokens,
+        }
+    return merged
+
+
 def commandcode_sources(opener=None, offline=False, current=None):
     """models map for commandcode, from the API, the bundle, and models.dev."""
     payload = _cached(COMMANDCODE_URL, offline, opener,
@@ -463,6 +617,13 @@ def commandcode_sources(opener=None, offline=False, current=None):
             pass
     dev = models_dev_models(_cached(MODELS_DEV_URL, offline, opener), "commandcode")
     return merge_commandcode(contexts, cli_models, dev, current)
+
+
+def opendesign_sources(opener=None, offline=False, current=None):
+    """models map for opendesign, from public prices and models.dev."""
+    prices = opendesign_prices(_cached(OPENDESIGN_URL, offline, opener))
+    dev_payload = _cached(MODELS_DEV_URL, offline, opener)
+    return opendesign_models(prices, dev_payload, current)
 
 
 def _bearer(key):
@@ -483,6 +644,7 @@ def _cached(url, offline, opener=None, headers=None):
 PROVIDER_SOURCES = {
     "hyper": (HYPER_URL, hyper_sources),
     "commandcode": (COMMANDCODE_URL, commandcode_sources),
+    "opendesign": (OPENDESIGN_URL, opendesign_sources),
 }
 
 
