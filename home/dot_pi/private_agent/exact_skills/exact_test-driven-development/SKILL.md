@@ -1,6 +1,6 @@
 ---
 name: test-driven-development
-description: Test-driven development. Required before any code edit in any repo: write one failing test that demands the behavior, make it pass, then refactor. Use for features, bug fixes, refactors, and behavior changes. Config, docs, and renames with no testable behavior are exempt.
+description: Test-driven development. Required before any code edit in any repo: write one failing test that demands the behavior, make it pass, then refactor. Use for features, bug fixes, refactors, and behavior changes. Do not use for config, docs, or renames with no testable behavior.
 ---
 
 # Test-Driven Development

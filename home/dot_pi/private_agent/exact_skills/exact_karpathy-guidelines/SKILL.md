@@ -1,6 +1,6 @@
 ---
 name: karpathy-guidelines
-description: Behavioral guardrails for ambiguous or multi-step coding work. State assumptions, push back on overcomplicated plans, write the minimum code, keep edits surgical, and verify before claiming done. Use when scope is unclear or a change risks overreach; skip trivial work.
+description: Behavioral guardrails for ambiguous or multi-step coding work. State assumptions, push back on overcomplicated plans, write the minimum code, keep edits surgical, and verify before claiming done. Use when scope is unclear or a change risks overreach. Do not use for trivial edits.
 license: MIT
 ---
 
