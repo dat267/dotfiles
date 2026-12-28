@@ -1,6 +1,7 @@
 ## Project instructions
 
 - Keep the workspace `AGENTS.md` correct: fix any entry that is wrong, in the same piece of work as the change that made it so. Add only current facts an agent needs and the code does not show, each in one place.
+- Before any code edit, read and follow the `test-driven-development` skill at `~/.pi/agent/skills/test-driven-development/SKILL.md`.
 
 ## Writing
 

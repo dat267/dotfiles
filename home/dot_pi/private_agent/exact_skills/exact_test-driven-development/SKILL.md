@@ -1,6 +1,6 @@
 ---
 name: test-driven-development
-description: Test-driven development. Required for any feature, bug fix, or behavior change in any repo, so no production code exists without a failing test that demands it. Config, docs, and renames with no testable behavior are exempt.
+description: Test-driven development. Required before any code edit in any repo, so no production code changes without a failing test that demands it. Config, docs, and renames with no testable behavior are exempt.
 ---
 
 # Test-Driven Development
