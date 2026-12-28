@@ -1,6 +1,6 @@
 ---
 name: systematic-debugging
-description: Use when a failure is hard to reproduce, appears flaky or slow, crosses layers, or the cause is not obvious after a quick check. Build a failing reproduction, trace the bad value to its source, and fix it there. Do not use for obvious typos, single config-line fixes, or reverting a commit.
+description: Use when a failure is hard to reproduce, appears flaky or slow, spans multiple layers, or the cause is not obvious after a quick check. Build a failing reproduction, trace the bad value to its source, and fix it at the source. Do not use for obvious typos, one-line config fixes, or reverting a commit.
 ---
 
 # Systematic Debugging

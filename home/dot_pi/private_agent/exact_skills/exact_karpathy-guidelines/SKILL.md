@@ -1,6 +1,6 @@
 ---
 name: karpathy-guidelines
-description: Use when the scope is unclear, the task is multi-step, or a change risks going beyond the request. State assumptions, question overcomplicated plans, write the minimum code, keep edits focused, and verify before claiming done. Do not use for trivial edits.
+description: Use when the scope is unclear, the task has several steps, or a change risks going beyond the request. State assumptions, push back on overcomplicated plans, write only the code the task needs, keep edits focused, and verify before claiming done. Do not use for trivial edits.
 license: MIT
 ---
 
