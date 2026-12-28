@@ -1,6 +1,7 @@
 ---
 name: code-maintenance
 description: Audit a codebase or one area of it for logic, concurrency, security, spec-parity, and measured performance bugs, dead code, and code that could be simpler; confirm each finding, then repair and verify it. Use when asked to audit, harden, clean up, simplify, or do a maintenance pass, or when debugging finds a missing test seam or a design defect. Not for reviewing a single diff or fixing one known bug.
+disable-model-invocation: true
 ---
 
 # Code maintenance
