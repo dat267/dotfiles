@@ -51,7 +51,7 @@ Without version control, read back every file you touched in full and hold each 
 
 Turn the task into a verifiable goal and define the check before writing code. Weak goals such as "make it work" force constant clarification. For multi-step work, plan one verification command per step, and share the plan only when coordination or approval needs it.
 
-The failing-test loop belongs to the **tdd** skill, and root-causing to **systematic-debugging**, when they are available. Without them: a fix starts with a test that reproduces the bug, new behavior starts with a failing test, and a refactor passes the same tests before and after.
+The failing-test loop belongs to the **test-driven-development** skill, and root-causing to **systematic-debugging**, when they are available. Without them: a fix starts with a test that reproduces the bug, new behavior starts with a failing test, and a refactor passes the same tests before and after.
 
 Gate: run the relevant tests.
 

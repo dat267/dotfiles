@@ -83,7 +83,7 @@ When a hypothesis fails, revise it from the evidence. Never stack a fix on a fai
 
 ## Phase 5: Fix, verify, escalate
 
-Fix red-first. Turn the minimized repro into a failing test at the right seam, watch it fail, fix the code, watch it pass, then re-run the Phase 1 loop against the original, unminimized scenario. When a **tdd** skill is available, follow it. When the stack has no test harness, use a substitute check: a reproducible command or fixture that fails before the fix and passes after.
+Fix red-first. Turn the minimized repro into a failing test at the right seam, watch it fail, fix the code, watch it pass, then re-run the Phase 1 loop against the original, unminimized scenario. When the **test-driven-development** skill is available, follow it. When the stack has no test harness, use a substitute check: a reproducible command or fixture that fails before the fix and passes after.
 
 Check the seam first. A seam too shallow to replay the chain that triggered the bug gives false confidence. When no correct seam exists, that is a finding in itself: hand it, with the repro, to a **code-maintenance** skill when one is available, scoped to that area, and otherwise report it directly.
 
