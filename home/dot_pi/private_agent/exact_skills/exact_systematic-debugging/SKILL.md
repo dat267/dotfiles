@@ -1,6 +1,6 @@
 ---
 name: systematic-debugging
-description: Root-cause debugging discipline for bugs that resist the first look. Build a red-capable feedback loop, trace the bad value to its source, and fix there. Use when something is broken, throwing, failing, flaky, slow, or sitting in a multi-layer system, and the cause is not already obvious.
+description: Root-cause debugging for bugs that resist the first look. Build a red-capable feedback loop, trace the bad value to its source, and fix it there. Use when something fails, throws, flakes, slows down, or spans layers and the cause is not obvious. Skip obvious typos, config lines, and reverts.
 ---
 
 # Systematic Debugging

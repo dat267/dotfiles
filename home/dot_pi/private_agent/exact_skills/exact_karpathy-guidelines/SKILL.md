@@ -1,6 +1,6 @@
 ---
 name: karpathy-guidelines
-description: Behavioral guardrails that reduce common LLM coding mistakes. State assumptions, write the minimum code, keep edits surgical, and verify before claiming done. Use when writing, editing, reviewing, or refactoring code, or when a task is ambiguous or multi-step. Derived from Andrej Karpathy's observations on LLM coding pitfalls.
+description: Behavioral guardrails for ambiguous or multi-step coding work. State assumptions, push back on overcomplicated plans, write the minimum code, keep edits surgical, and verify before claiming done. Use when scope is unclear or a change risks overreach; skip trivial work.
 license: MIT
 ---
 
