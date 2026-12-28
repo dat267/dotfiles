@@ -59,7 +59,6 @@ dot_config/opencode/      opencode config (Pi skills, Command Code provider)
 dot_config/Code/User/     VS Code settings + snippets
 dot_config/systemd/user/  Linux systemd user services (dsh-web)
 dot_pi/private_agent/     Pi config (deployed as ~/.pi/agent, mode 0700 to match what pi creates)
-dot_pi/private_agent/exact_skills/exact_brainstorming/  Holds its Superpowers attribution and license
 dot_pi/private_agent/themes/            Pi themes, including flat.json
 dot_local/exact_scripts/  Scripts, exact at every level (strays removed on apply): exact_py → py/, exact_sh → sh/, exact_ps1 → ps1/ (on PATH); exact_js → js/ (Node, playwright-core; not on PATH)
 dot_local/exact_scripts/exact_py/  stdlib-only Python
