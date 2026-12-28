@@ -1,6 +1,6 @@
 ---
 name: karpathy-guidelines
-description: Coding guardrails for ambiguous or multi-step tasks: state assumptions, question overcomplicated plans, write the minimum code, keep edits focused, and verify before claiming done. Use when the scope is unclear or the change risks going beyond the request. Do not use for trivial edits.
+description: Use when the scope is unclear, the task is multi-step, or a change risks going beyond the request. State assumptions, question overcomplicated plans, write the minimum code, keep edits focused, and verify before claiming done. Do not use for trivial edits.
 license: MIT
 ---
 
