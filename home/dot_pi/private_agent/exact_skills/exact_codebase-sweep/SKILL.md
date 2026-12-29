@@ -20,7 +20,7 @@ A finding is either a **defect** (behavior is wrong) or a **cleanup** (dead code
 ## 1. Baseline
 
 - Read the workspace's agent, architecture, contributing, and testing docs (for example `AGENTS.md`, `CLAUDE.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`, `docs/`) and its `TODO.md`. Documented structure and planned work are not findings.
-- For a defect repair, follow the test-driven-development or systematic-debugging skill when either is available; follow section 4 when neither is. Cleanups follow section 4's covering-test path.
+- For a defect repair, follow the test-driven-development or systematic-debugging skill when one is available; follow section 4 when neither is available. Cleanups follow section 4's covering-test path.
 - Record the working-tree status and the current commit. Never reset, stash, or overwrite someone else's edits.
 - If the project pins specs, confirm the pin from its own docs and treat the specs as read-only. If the pin is missing, the specs checkout is dirty, or the pin does not match the docs, say so and claim no parity.
 - Run the workspace gate (lint, typecheck, tests) and record pre-existing failures.
@@ -33,7 +33,7 @@ Keep a coverage ledger in a scratch file outside the repository. Give each in-sc
 
 Cover the codebase; do not sample it:
 
-- Split the files into slices by component, each small enough to read in full. Order slices by risk, highest risk first: trust boundaries, persistence, cancellation and shutdown, and churn hotspots, then slices containing files touched by past fixes or recent changes. A larger codebase means more slices, not lighter reading.
+- Split the files into slices by component, each small enough to read in full. Order slices by risk, highest risk first: trust boundaries, persistence, cancellation and shutdown, and churn hotspots; then slices containing files touched by past fixes or recent changes. A larger codebase means more slices, not lighter reading.
 - Mark a row inspected only after you have read the whole file and applied every requested action that applies to it. A search hit, listing, outline, analyzer warning, or partial read is not inspection. Trace values through callers, callees, and error paths.
 - Stop only when all rows are inspected, unverified, or marked not applicable, or when the budget runs out. Finding a few bugs or a clean-looking area is not a reason to stop.
 - When the budget runs out, say so and leave the remaining rows pending. If a later run finds the ledger gone, redo the inventory and treat every file as pending; do not record findings already in the tracker a second time.
@@ -43,7 +43,7 @@ Cover the codebase; do not sample it:
 A full audit uses every lens that applies to the project. A focused sweep uses only the lenses the user names.
 
 1. **Parity** (only when the project ports or mirrors specs): compare observable behavior with the matching spec: defaults, null and empty handling, language semantics such as truthiness and encoding, errors, path and URL rules, serialized bytes and key order, and persistence round-trips. Check documented divergences first. A difference alone is not a bug, and a bug the specs share is not a parity finding.
-2. **Logic:** state machines and invariants, boundaries, ordering, stale snapshots, retry and recovery, partial I/O, cleanup, cancellation, and error propagation. Treat malformed input as relevant only where it can reach a production boundary.
+2. **Logic:** state machines and invariants, boundaries, ordering, stale snapshots, retry and recovery, partial I/O, cleanup, cancellation, and error propagation. Consider malformed input only when it can cross a production boundary.
 3. **Concurrency:** name the owner of each piece of shared state, and trace locks and lock order, reentrancy, admission bounds, handoffs, shutdown draining, and lifetimes. Prove a bad interleaving is feasible; a mutex or a thread is not suspicious by itself.
 4. **Security:** name the attacker, input, trust boundary, and asset. Trace path traversal and symlinks, command injection, credential leaks, token validation, redirects and SSRF, untrusted plugin or provider data, file permissions, terminal control injection, resource exhaustion, and download integrity. Account for capabilities the user granted on purpose. Use synthetic secrets, local servers, and disposable directories; never exploit real systems or print real credentials.
 5. **Performance:** loops that scale with input, repeated scans and copies, allocation growth, I/O under locks, unbounded queues, and render or stream paths. Require a measured baseline, an allocation test, or a reproducible stall; looking expensive is not a bottleneck. Add no speculative caches, workers, or fast paths.
@@ -61,7 +61,7 @@ Run these checks when the sweep includes logic, concurrency, or security; skip t
 
 - List untrusted entry points (arguments, files, network, environment, plugin data) and dangerous sinks (process execution, file writes, deserialization, credentials, queries), and trace each reachable pair. An untraced pair is unverified.
 - Before inspecting an area, write down two or three ways it could be wrong, and try to falsify each.
-- At each boundary, check empty and nil, error paths, timeout, cancellation, partial writes, permission denied, offline and retry, malformed and oversized input, concurrent mutation, and restart and replay.
+- At each boundary, check for empty and nil values, error paths, timeout, cancellation, partial writes, permission denied, offline and retry behavior, malformed and oversized input, concurrent mutation, and restart and replay.
 - Look for branches the tests do not assert on, and inspect those branches by hand. A test gap is a verification gap, not a defect.
 
 ## 3. Confirm and record
