@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Codebase sweep
 
-Apply one or more sweep actions to every file in scope, confirm each finding, repair and verify the confirmed ones, and record what you leave open.
+Apply one or more sweep actions to every file in scope. For each candidate finding, confirm it, then repair and verify it or record why it stays open.
 
 A finding is either a **defect** (behavior is wrong) or a **cleanup** (dead code, simplification, design, or another non-defect change).
 
@@ -33,17 +33,17 @@ Keep a coverage ledger in a scratch file outside the repository. Give each in-sc
 
 Cover the codebase; do not sample it:
 
-- Split the files into slices by component, each small enough to read in full. Order slices by risk: trust boundaries, persistence, cancellation and shutdown, and churn hotspots first, then files touched by past fixes and recent changes. A larger codebase means more slices, not lighter reading.
+- Split the files into slices by component, each small enough to read in full. Order slices by risk: trust boundaries, persistence, cancellation and shutdown, and churn hotspots first; then slices containing files touched by past fixes or recent changes. A larger codebase means more slices, not lighter reading.
 - Mark a row inspected only after you have read the whole file and applied every requested action that fits it. A search hit, listing, outline, analyzer warning, or partial read is not inspection. Trace values through callers, callees, and error paths.
 - Stop only when every row is inspected, unverified, or not applicable, or the budget runs out. Finding a few bugs or a clean-looking area is not a reason to stop.
-- When the budget runs out, say so and leave the remaining rows pending. If a later run finds the ledger gone, redo the inventory, treat every file as pending, and skip findings already in the tracker.
+- When the budget runs out, say so and leave the remaining rows pending. If a later run finds the ledger gone, redo the inventory and treat every file as pending; do not record findings already in the tracker a second time.
 
 ### Standard lenses
 
-A full audit applies every lens that applies to the project. A focused sweep applies only the lenses the user names.
+A full audit uses every lens that applies to the project. A focused sweep uses only the lenses the user names.
 
 1. **Parity** (only when the project ports or mirrors specs): compare observable behavior with the matching spec: defaults, null and empty handling, language semantics such as truthiness and encoding, errors, path and URL rules, serialized bytes and key order, and persistence round-trips. Check documented divergences first. A difference alone is not a bug, and a bug the specs share is not a parity finding.
-2. **Logic:** state machines and invariants, boundaries, ordering, stale snapshots, retry and recovery, partial I/O, cleanup, cancellation, and error propagation. Consider malformed input only where it can reach a production boundary.
+2. **Logic:** state machines and invariants, boundaries, ordering, stale snapshots, retry and recovery, partial I/O, cleanup, cancellation, and error propagation. Treat malformed input as relevant only where it can reach a production boundary.
 3. **Concurrency:** name the owner of each piece of shared state, and trace locks and lock order, reentrancy, admission bounds, handoffs, shutdown draining, and lifetimes. Prove a bad interleaving is feasible; a mutex or a thread is not suspicious by itself.
 4. **Security:** name the attacker, input, trust boundary, and asset. Trace path traversal and symlinks, command injection, credential leaks, token validation, redirects and SSRF, untrusted plugin or provider data, file permissions, terminal control injection, resource exhaustion, and download integrity. Account for capabilities the user granted on purpose. Use synthetic secrets, local servers, and disposable directories; never exploit real systems or print real credentials.
 5. **Performance:** loops that scale with input, repeated scans and copies, allocation growth, I/O under locks, unbounded queues, and render or stream paths. Require a measured baseline, an allocation test, or a reproducible stall; looking expensive is not a bottleneck. Add no speculative caches, workers, or fast paths.
@@ -66,7 +66,7 @@ Run these checks when the sweep includes logic, concurrency, or security; skip t
 
 ## 3. Confirm and record
 
-For each defect candidate, establish a reachable scenario, the actual result, the expected result, and the user impact. Name the authority for the expected result: the workspace's contract, pinned specs, or the rule the user gave, not preference. Minimize the case and add a matching control: the same case where the expected behavior holds. Reject scenarios that need impossible internal state, documented divergences, or unsupported features. A candidate you cannot reproduce stays unconfirmed and gets no patch. Count one root cause as one finding, however many call sites reach it.
+For each defect candidate, establish a reachable scenario, the actual result, the expected result, and the user impact. Name the authority for the expected result: the workspace's contract, pinned specs, or the rule the user gave, not preference. Minimize the case and add a matching control: the same case where the expected behavior holds. Reject scenarios that rely on impossible internal state, documented divergences, or unsupported features. A candidate you cannot reproduce stays unconfirmed and gets no patch. Count one root cause as one finding, however many call sites reach it.
 
 Cleanups need no failing case. To confirm dead code, list every reach path you ruled out and the search that ruled it out; if any path is left open, it stays unconfirmed and is not deleted. To confirm a simplification, show the simpler version and the tests that pin the behavior both versions share. Give cleanups low severity unless they hide a bug, which makes them a logic finding.
 
@@ -98,8 +98,8 @@ Repair ordinary findings without asking permission. Ask first when a repair woul
 
 For each finding, in priority order:
 
-1. For a defect, add the smallest regression test at the supported boundary and watch it fail for the intended reason before touching production code. A compile error or broken harness does not count. For a concurrency defect, use controlled handshakes, not sleeps. For a performance defect, keep the pre-change measurement and prefer a stable check over a wall-clock threshold.
-2. For a cleanup, first make sure tests cover the behavior the change must keep; add a test that passes on the current code when they do not.
+1. For a defect, add the smallest regression test at the public boundary that exercises the behavior and watch it fail for the intended reason before touching production code. A compile error or broken harness does not count. For a concurrency defect, use controlled handshakes, not sleeps. For a performance defect, keep the pre-change measurement and prefer a stable check over a wall-clock threshold.
+2. For a cleanup, first make sure tests cover the behavior the change must keep; add a test that passes on the current code when they do not cover it.
 3. Change only what the evidence demands. Preserve documented invariants, byte and wire formats, ownership boundaries, and platform behavior. Touch nothing outside the finding, and never weaken a test to make it pass. A simplification leaves its covering tests unchanged.
 4. Run the new test for a defect, or the covering tests for a cleanup, and watch them pass; then run the nearby tests. For a defect, also run the matching controls and confirm the original reproduction is resolved. Confirm no intended behavior was lost.
 5. Update the docs that own the changed fact: `TODO.md` for remaining work, `ARCHITECTURE.md` for structure, `AGENTS.md` for conventions, `README.md` for usage. Remove a tracker line only after its repair is verified. Do not erase unrelated or blocked work.
