@@ -13,7 +13,7 @@ A finding is either a **defect** (behavior is wrong) or a **cleanup** (dead code
 ## Scope
 
 - The default scope is the whole first-party codebase. The user may narrow the files, choose the actions, set a budget, ask for a report-only run (findings recorded, no repairs), or resume a previous run from its ledger or tracker.
-- A sweep action is a check applied to every in-scope file. It can be the full audit (every standard lens that applies to the project), one or more standard lenses, or a custom check the user describes. Apply only the requested actions; do not add actions the user did not ask for.
+- A sweep action is a check applied to every in-scope file. It can be the full audit (every standard lens that applies to the project), one or more standard lenses, or a custom check the user describes. With no action named, run the full audit; otherwise apply only the requested actions.
 - Invocation is not permission to push, release, or install dependencies.
 - When you pick this skill yourself or another skill hands you a finding, limit the sweep to that finding's area and say so. Offer the wider sweep instead of starting it unasked.
 
