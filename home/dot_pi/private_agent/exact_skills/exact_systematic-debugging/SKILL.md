@@ -85,7 +85,7 @@ When a hypothesis fails, revise it from the evidence. Never stack a fix on a fai
 
 Fix red-first. Turn the minimized repro into a failing test at the right seam, watch it fail, fix the code, watch it pass, then re-run the Phase 1 loop against the original, unminimized scenario. When the **test-driven-development** skill is available, follow it. When the stack has no test harness, use a substitute check: a reproducible command or fixture that fails before the fix and passes after.
 
-Check the seam first. A seam too shallow to replay the chain that triggered the bug gives false confidence. When no correct seam exists, that is a finding in itself: hand it, with the repro, to a **code-maintenance** skill when one is available, scoped to that area, and otherwise report it directly.
+Check the seam first. A seam too shallow to replay the chain that triggered the bug gives false confidence. When no correct seam exists, that is a finding in itself: hand it, with the repro, to a **codebase-sweep** skill when one is available, scoped to that area, and otherwise report it directly.
 
 Stop after three failed fixes. When each fix uncovers a new problem somewhere else, the architecture is wrong, not the hypothesis. Discuss the architecture with the user before a fourth attempt.
 
