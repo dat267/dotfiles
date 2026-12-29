@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Codebase sweep
 
-Apply one or more sweep actions to every file in scope, confirm each finding, repair and verify what is in scope, and record what you leave open.
+Apply one or more sweep actions to every file in scope, confirm each finding, repair and verify the confirmed ones, and record what you leave open.
 
 A finding is either a **defect** (behavior is wrong) or a **cleanup** (dead code, simplification, design, or another non-defect change).
 
@@ -15,12 +15,12 @@ A finding is either a **defect** (behavior is wrong) or a **cleanup** (dead code
 - The default scope is the whole first-party codebase. The user may narrow the files, choose the actions, set a budget, ask for a report-only run (findings recorded, no repairs), or resume existing findings.
 - A sweep action is a check applied to every in-scope file: the full audit (all standard lenses that fit), one standard lens, or a custom check the user describes. Apply only the requested actions; do not add actions the user did not ask for.
 - Invocation is not permission to push, release, or install dependencies.
-- When you pick this skill yourself or another skill hands you a finding, limit the sweep to that finding's area, say so, and offer the wider sweep instead of starting it unasked.
+- When you pick this skill yourself or another skill hands you a finding, limit the sweep to that finding's area and say so. Offer the wider sweep instead of starting it unasked.
 
 ## 1. Baseline
 
 - Read the workspace's agent, architecture, contributing, and testing docs (for example `AGENTS.md`, `CLAUDE.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`, `docs/`) and its `TODO.md`. Documented structure and planned work are not findings.
-- When repairing a defect, use the test-driven-development or systematic-debugging skill if available; otherwise follow section 4. Cleanups follow section 4's covering-test path.
+- For a defect repair, use the test-driven-development or systematic-debugging skill when one is available, and section 4 when none is. Cleanups follow section 4's covering-test path.
 - Record the working-tree status and the current commit. Never reset, stash, or overwrite someone else's edits.
 - If the project pins specs, confirm the pin from its own docs and treat the specs as read-only. If the pin is missing, dirty, or mismatched, say so and claim no parity.
 - Run the workspace gate (lint, typecheck, tests) and record pre-existing failures.
@@ -29,7 +29,7 @@ A finding is either a **defect** (behavior is wrong) or a **cleanup** (dead code
 
 List and count every in-scope file with a command such as `git ls-files`: first-party code, tests, scripts, build and release workflows, and configuration, excluding vendored, generated, and build output.
 
-Keep a coverage ledger in a scratch file outside the repository. Give each in-scope file one row with its status (pending, inspected, unverified, or not applicable and why), the actions applied, and the probes tried. Mark a file unverified when you read it but could not settle a probe. Keep full finding records in the ledger as well. Update the ledger as you go and reread it after any break or context summary.
+Keep a coverage ledger in a scratch file outside the repository. Give each in-scope file one row with its status (pending, inspected, unverified, or not applicable with a reason), the actions applied, and the probes tried. Mark a file unverified when you read it but could not settle a probe. Keep full finding records in the ledger as well. Update the ledger as you go and reread it after any break or context summary.
 
 Cover the codebase; do not sample it:
 
@@ -98,10 +98,10 @@ Repair ordinary findings without asking first. Ask first when a repair would cha
 
 For each finding, in priority order:
 
-1. For a defect, add the smallest regression test at the supported boundary and watch it fail for the intended reason before touching production code. A compile error or broken harness does not count. For concurrency, use controlled handshakes, not sleeps. For performance, keep the pre-change measurement and prefer a stable check over a wall-clock threshold.
+1. For a defect, add the smallest regression test at the supported boundary and watch it fail for the intended reason before touching production code. A compile error or broken harness does not count. For a concurrency defect, use controlled handshakes, not sleeps. For a performance defect, keep the pre-change measurement and prefer a stable check over a wall-clock threshold.
 2. For a cleanup, first make sure tests cover the behavior the change must keep; add a test that passes on the current code when they do not.
 3. Change only what the evidence demands. Preserve documented invariants, byte and wire formats, ownership boundaries, and platform behavior. Touch nothing outside the finding, and never weaken a test to make it pass. A simplification leaves its covering tests unchanged.
-4. Run the new test or the covering tests and watch them pass, then run the adjacent tests. For a defect, also run the matching controls and confirm the original reproduction is resolved. Confirm no intended behavior was lost.
+4. Run the new test for a defect, or the covering tests for a cleanup, and watch them pass; then run the adjacent tests. For a defect, also run the matching controls and confirm the original reproduction is resolved. Confirm no intended behavior was lost.
 5. Update the docs that own the changed fact: `TODO.md` for remaining work, `ARCHITECTURE.md` for structure, `AGENTS.md` for conventions, `README.md` for usage. Remove a tracker line only after its repair is verified. Do not erase unrelated or blocked work.
 6. Commit each finished piece before starting the next: a regression test plus its fix, a deletion or simplification plus any covering test, or one coherent docs change. Check status and diff so the commit holds only that piece, follow the workspace's commit convention, and state the verification you ran. Never commit a red test, a half-applied repair, or unverified work; leave it uncommitted, say which check failed, and revert or park it. If the workspace reserves commits for the user, stage the piece and say so.
 
