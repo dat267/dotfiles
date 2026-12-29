@@ -1,6 +1,6 @@
 ---
 name: codebase-sweep
-description: Use for a file-by-file sweep of the codebase or an area: apply the user's chosen action (simplification, dead-code removal, a security or concurrency audit, one specific bug pattern, or the full audit) to every file and keep a ledger. Do not use for a single diff review or one known bug.
+description: Use for a file-by-file sweep of the codebase or an area, applying the user's chosen action (simplification, dead-code removal, a security or concurrency audit, one specific bug pattern, or the full audit) to every file while keeping a ledger. Do not use for a single diff review or one known bug.
 disable-model-invocation: true
 ---
 
