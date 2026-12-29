@@ -68,7 +68,7 @@ Run these checks when the sweep includes logic, concurrency, or security; skip t
 
 For each defect candidate, establish a reachable scenario, the actual result, the expected result, and the user impact. Name the authority for the expected result: the workspace's contract, pinned specs, or the rule the user gave, not preference. Minimize the case and add a matching control: the same case where the expected behavior holds. Reject scenarios that rely on impossible internal state, documented divergences, or unsupported features. A candidate you cannot reproduce stays unconfirmed and gets no patch. Count one root cause as one finding, however many call sites reach it.
 
-Cleanups need no failing case. To confirm dead code, list every reach path you ruled out and the search that ruled it out; if any path is left open, it stays unconfirmed and is not deleted. To confirm a simplification, show the simpler version and the tests that pin the behavior both versions share. Give cleanups low severity unless they hide a bug, which makes them a logic finding.
+Cleanups need no failing case. To confirm dead code, record every reach path you ruled out and the search that ruled it out; if any path is left open, it stays unconfirmed and is not deleted. To confirm a simplification, show the simpler version and the tests that pin the behavior both versions share. Give cleanups low severity unless they hide a bug, which makes them a logic finding.
 
 Before editing production code, add every confirmed finding to the workspace's unfinished-work list:
 
@@ -109,6 +109,6 @@ For each finding, in priority order:
 
 - Run the focused tests, the affected tests, and the workspace gate. Never hide a failure or claim a check you did not run.
 - Inspect the diff and new files for scope, secrets, unrelated edits, and whitespace errors.
-- Report each fixed finding in one line, and the full record of each open finding since the ledger may not outlive the run. Include the verification you ran and any action the user must take.
+- Report each fixed finding in one line, and the full record of each open finding because the ledger may not outlive the run. Include the verification you ran and any action the user must take.
 - Report coverage: files inspected out of the total, unverified files and their open probes, what remains, and the ledger's path. Do not call the sweep complete while any row is pending.
 - Say plainly that static analysis and passing tests cannot prove the absence of bugs, vulnerabilities, or races.
