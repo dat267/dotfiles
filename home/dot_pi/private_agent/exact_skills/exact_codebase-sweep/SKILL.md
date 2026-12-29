@@ -12,17 +12,17 @@ A finding is either a **defect** (behavior is wrong) or a **cleanup** (dead code
 
 ## Scope
 
-- The default scope is the whole first-party codebase. The user may narrow the files, choose the actions, set a budget, ask for a report-only run (findings recorded, no repairs), or resume existing findings.
-- A sweep action is a check applied to every in-scope file: the full audit (all standard lenses that fit), one standard lens, or a custom check the user describes. Apply only the requested actions; do not add actions the user did not ask for.
+- The default scope is the whole first-party codebase. The user may narrow the files, choose the actions, set a budget, ask for a report-only run (findings recorded, no repairs), or resume a previous run from its ledger or tracker.
+- A sweep action is a check applied to every in-scope file. It can be the full audit (every standard lens that applies to the project), one or more standard lenses, or a custom check the user describes. Apply only the requested actions; do not add actions the user did not ask for.
 - Invocation is not permission to push, release, or install dependencies.
 - When you pick this skill yourself or another skill hands you a finding, limit the sweep to that finding's area and say so. Offer the wider sweep instead of starting it unasked.
 
 ## 1. Baseline
 
 - Read the workspace's agent, architecture, contributing, and testing docs (for example `AGENTS.md`, `CLAUDE.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`, `docs/`) and its `TODO.md`. Documented structure and planned work are not findings.
-- For a defect repair, use the test-driven-development or systematic-debugging skill when one is available, and section 4 when none is. Cleanups follow section 4's covering-test path.
+- For a defect repair, follow the test-driven-development or systematic-debugging skill when either is available; follow section 4 when neither is. Cleanups follow section 4's covering-test path.
 - Record the working-tree status and the current commit. Never reset, stash, or overwrite someone else's edits.
-- If the project pins specs, confirm the pin from its own docs and treat the specs as read-only. If the pin is missing, dirty, or mismatched, say so and claim no parity.
+- If the project pins specs, confirm the pin from its own docs and treat the specs as read-only. If the pin is missing, the specs checkout is dirty, or the pin does not match the docs, say so and claim no parity.
 - Run the workspace gate (lint, typecheck, tests) and record pre-existing failures.
 
 ## 2. Inventory and sweep
@@ -33,14 +33,14 @@ Keep a coverage ledger in a scratch file outside the repository. Give each in-sc
 
 Cover the codebase; do not sample it:
 
-- Split the files into slices by component, each small enough to read in full, ordered by risk: trust boundaries, persistence, cancellation and shutdown, churn hotspots, files past fixes touched, and recent changes first. A larger codebase means more slices, not lighter reading.
+- Split the files into slices by component, each small enough to read in full. Order slices by risk: trust boundaries, persistence, cancellation and shutdown, and churn hotspots first, then files touched by past fixes and recent changes. A larger codebase means more slices, not lighter reading.
 - Mark a row inspected only after you have read the whole file and applied every requested action that fits it. A search hit, listing, outline, analyzer warning, or partial read is not inspection. Trace values through callers, callees, and error paths.
 - Stop only when every row is inspected, unverified, or not applicable, or the budget runs out. Finding a few bugs or a clean-looking area is not a reason to stop.
 - When the budget runs out, say so and leave the remaining rows pending. If a later run finds the ledger gone, redo the inventory, treat every file as pending, and skip findings already in the tracker.
 
 ### Standard lenses
 
-A full audit applies every lens that fits the project. A focused sweep applies only the lenses the user names.
+A full audit applies every lens that applies to the project. A focused sweep applies only the lenses the user names.
 
 1. **Parity** (only when the project ports or mirrors specs): compare observable behavior with the matching spec: defaults, null and empty handling, language semantics such as truthiness and encoding, errors, path and URL rules, serialized bytes and key order, and persistence round-trips. Check documented divergences first. A difference alone is not a bug, and a bug the specs share is not a parity finding.
 2. **Logic:** state machines and invariants, boundaries, ordering, stale snapshots, retry and recovery, partial I/O, cleanup, cancellation, and error propagation. Consider malformed input only where it can reach a production boundary.
@@ -53,7 +53,7 @@ A full audit applies every lens that fits the project. A focused sweep applies o
 
 ### Custom actions
 
-When the user names an action not in the standard list (a specific bug pattern, an API migration, a deprecation, a style or consistency rule), define one probe with three parts and apply it to every row: what to look for, how to confirm a hit, and what must not change. Confirm the rule with the user or the workspace docs before treating a hit as a finding; if the rule is ambiguous, record the row unverified and ask. Apply the same confirm, ledger, and repair rules below.
+When the user names an action not in the standard list (a specific bug pattern, an API migration, a deprecation, a style or consistency rule), define one probe with three parts and apply it to every row: what to look for, how to confirm a hit, and what must not change. Confirm the rule with the user or the workspace docs before treating a hit as a finding; if the rule is ambiguous, record the row unverified and ask. Apply the confirm, record, and repair rules in sections 3 and 4.
 
 ### Missed-finding checks
 
@@ -62,7 +62,7 @@ Run these checks when the sweep includes logic, concurrency, or security; skip t
 - List untrusted entry points (arguments, files, network, environment, plugin data) and dangerous sinks (process execution, file writes, deserialization, credentials, queries), and trace each reachable pair. An untraced pair is unverified.
 - Before inspecting an area, write down two or three ways it could be wrong, and try to falsify each.
 - At each boundary, check empty and nil, error paths, timeout, cancellation, partial writes, permission denied, offline and retry, malformed and oversized input, concurrent mutation, and restart and replay.
-- Read the tests for branches without assertions, and inspect those branches by hand. A test gap is a verification gap, not a defect.
+- Look for branches the tests do not assert on, and inspect those branches by hand. A test gap is a verification gap, not a defect.
 
 ## 3. Confirm and record
 
@@ -72,7 +72,7 @@ Cleanups need no failing case. To confirm dead code, list every reach path you r
 
 Before editing production code, add every confirmed finding to the workspace's unfinished-work list:
 
-- Use one line per defect: the ID, severity, affected path, and concrete failure, readable without the full record. Group cleanups into one line per area. Use the priority the impact warrants. If the workspace has no such list, report the findings and ask before creating a file.
+- Use one line per defect: the ID, severity, affected path, and concrete failure, readable without the full record. Group cleanups into one line per area. Place each line under the priority its impact warrants. If the workspace has no such list, report the findings and ask before creating a file.
 - Preserve existing entries and do not duplicate them. Do not create a separate findings file; it duplicates the tracker and drifts.
 
 Keep the full record of every finding in the ledger, in this form:
@@ -94,16 +94,16 @@ Prioritize by reachable impact, not warning count, and keep IDs stable while a f
 
 ## 4. Repair
 
-Repair ordinary findings without asking first. Ask first when a repair would change a documented divergence, a public contract, or a trust policy, or needs a destructive action; record a blocked finding with the open decision. Deleting tracked dead code is not destructive, since history restores it.
+Repair ordinary findings without asking permission. Ask first when a repair would change a documented divergence, a public contract, or a trust policy, or needs a destructive action; record the finding as blocked and note the decision needed. Deleting tracked dead code is not destructive, since history restores it.
 
 For each finding, in priority order:
 
 1. For a defect, add the smallest regression test at the supported boundary and watch it fail for the intended reason before touching production code. A compile error or broken harness does not count. For a concurrency defect, use controlled handshakes, not sleeps. For a performance defect, keep the pre-change measurement and prefer a stable check over a wall-clock threshold.
 2. For a cleanup, first make sure tests cover the behavior the change must keep; add a test that passes on the current code when they do not.
 3. Change only what the evidence demands. Preserve documented invariants, byte and wire formats, ownership boundaries, and platform behavior. Touch nothing outside the finding, and never weaken a test to make it pass. A simplification leaves its covering tests unchanged.
-4. Run the new test for a defect, or the covering tests for a cleanup, and watch them pass; then run the adjacent tests. For a defect, also run the matching controls and confirm the original reproduction is resolved. Confirm no intended behavior was lost.
+4. Run the new test for a defect, or the covering tests for a cleanup, and watch them pass; then run the nearby tests. For a defect, also run the matching controls and confirm the original reproduction is resolved. Confirm no intended behavior was lost.
 5. Update the docs that own the changed fact: `TODO.md` for remaining work, `ARCHITECTURE.md` for structure, `AGENTS.md` for conventions, `README.md` for usage. Remove a tracker line only after its repair is verified. Do not erase unrelated or blocked work.
-6. Commit each finished piece before starting the next: a regression test plus its fix, a deletion or simplification plus any covering test, or one coherent docs change. Check status and diff so the commit holds only that piece, follow the workspace's commit convention, and state the verification you ran. Never commit a red test, a half-applied repair, or unverified work; leave it uncommitted, say which check failed, and revert or park it. If the workspace reserves commits for the user, stage the piece and say so.
+6. Commit each finished piece before starting the next: a regression test plus its fix, a deletion or simplification plus any covering test, or one coherent docs change. Check status and diff so the commit holds only that piece, follow the workspace's commit convention, and state the verification you ran. Never commit a red test, a half-applied repair, or unverified work; leave it uncommitted, say which check failed, and revert it or set it aside. If the workspace reserves commits for the user, stage the piece and say so.
 
 ## 5. Hand off
 
