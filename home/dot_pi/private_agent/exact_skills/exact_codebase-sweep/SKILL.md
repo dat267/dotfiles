@@ -1,6 +1,6 @@
 ---
 name: codebase-sweep
-description: Use for a file-by-file sweep of the codebase or an area, applying the actions the user chooses (simplification, dead-code removal, a security or concurrency audit, one specific bug pattern, or the full audit) to every file with a ledger. Do not use for a single diff review or one known bug.
+description: Use for a file-by-file sweep of the codebase or an area with a ledger, applying the actions the user chooses (simplification, dead-code removal, a security or concurrency audit, one specific bug pattern, or the full audit) to every file. Do not use for a single diff review or one known bug.
 disable-model-invocation: true
 ---
 
@@ -15,12 +15,12 @@ A finding is either a **defect** (behavior is wrong) or a **cleanup** (dead code
 - The default scope is the whole first-party codebase. The user may narrow the files, choose the actions, set a budget, ask for a report-only run (findings recorded, no repairs), or resume existing findings.
 - A sweep action is a check applied to every in-scope file: the full audit (all standard lenses that fit), one standard lens, or a custom check the user describes. Apply only the requested actions; do not add actions the user did not ask for.
 - Invocation is not permission to push, release, or install dependencies.
-- When you pick this skill yourself or another skill hands you a finding, limit the sweep to that finding's area. Say so, and offer the wider sweep instead of starting it.
+- When you pick this skill yourself or another skill hands you a finding, limit the sweep to that finding's area, say so, and offer the wider sweep instead of starting it unasked.
 
 ## 1. Baseline
 
 - Read the workspace's agent, architecture, contributing, and testing docs (for example `AGENTS.md`, `CLAUDE.md`, `ARCHITECTURE.md`, `CONTRIBUTING.md`, `docs/`) and its `TODO.md`. Documented structure and planned work are not findings.
-- When repairing, use the test-driven-development or systematic-debugging skill for a defect when one is available; otherwise follow section 4. Cleanups follow section 4's covering-test path.
+- When repairing a defect, use the test-driven-development or systematic-debugging skill if available; otherwise follow section 4. Cleanups follow section 4's covering-test path.
 - Record the working-tree status and the current commit. Never reset, stash, or overwrite someone else's edits.
 - If the project pins specs, confirm the pin from its own docs and treat the specs as read-only. If the pin is missing, dirty, or mismatched, say so and claim no parity.
 - Run the workspace gate (lint, typecheck, tests) and record pre-existing failures.
@@ -29,7 +29,7 @@ A finding is either a **defect** (behavior is wrong) or a **cleanup** (dead code
 
 List and count every in-scope file with a command such as `git ls-files`: first-party code, tests, scripts, build and release workflows, and configuration, excluding vendored, generated, and build output.
 
-Keep a coverage ledger in a scratch file outside the repository. Give each in-scope file one row with its status (pending, inspected, unverified, or not applicable and why), the actions applied, and the probes tried. Mark a file unverified when you read it but could not settle a probe. Keep the full finding records in the same file. Update the ledger as you go and reread it after any break or context summary.
+Keep a coverage ledger in a scratch file outside the repository. Give each in-scope file one row with its status (pending, inspected, unverified, or not applicable and why), the actions applied, and the probes tried. Mark a file unverified when you read it but could not settle a probe. Keep full finding records in the ledger as well. Update the ledger as you go and reread it after any break or context summary.
 
 Cover the codebase; do not sample it:
 
@@ -57,6 +57,8 @@ When the user names an action not in the standard list (a specific bug pattern, 
 
 ### Missed-finding checks
 
+Run these checks when the sweep includes logic, concurrency, or security; skip them for pure cleanup sweeps.
+
 - List untrusted entry points (arguments, files, network, environment, plugin data) and dangerous sinks (process execution, file writes, deserialization, credentials, queries), and trace each reachable pair. An untraced pair is unverified.
 - Before inspecting an area, write down two or three ways it could be wrong, and try to falsify each.
 - At each boundary, check empty and nil, error paths, timeout, cancellation, partial writes, permission denied, offline and retry, malformed and oversized input, concurrent mutation, and restart and replay.
@@ -64,9 +66,9 @@ When the user names an action not in the standard list (a specific bug pattern, 
 
 ## 3. Confirm and record
 
-For each defect candidate, establish a reachable scenario, the actual and expected results, and the user impact. Name the authority for the expected result: the workspace's contract, pinned specs, or the rule the user gave, not preference. Minimize the case and add a matching control: the same case where the expected behavior holds. Reject scenarios that need impossible internal state, documented divergences, or unsupported features. A candidate you cannot reproduce stays unconfirmed and gets no patch. Count one root cause as one finding, however many call sites reach it.
+For each defect candidate, establish a reachable scenario, the actual result, the expected result, and the user impact. Name the authority for the expected result: the workspace's contract, pinned specs, or the rule the user gave, not preference. Minimize the case and add a matching control: the same case where the expected behavior holds. Reject scenarios that need impossible internal state, documented divergences, or unsupported features. A candidate you cannot reproduce stays unconfirmed and gets no patch. Count one root cause as one finding, however many call sites reach it.
 
-Cleanups need no failing case. Confirm dead code by every reach path you ruled out and the search that ruled it out; if any path is left open, it stays unconfirmed and is not deleted. Confirm a simplification with the simpler version and the tests that pin the behavior both versions share. Give cleanups low severity unless they hide a bug, which makes them a logic finding.
+Cleanups need no failing case. To confirm dead code, list every reach path you ruled out and the search that ruled it out; if any path is left open, it stays unconfirmed and is not deleted. To confirm a simplification, show the simpler version and the tests that pin the behavior both versions share. Give cleanups low severity unless they hide a bug, which makes them a logic finding.
 
 Before editing production code, add every confirmed finding to the workspace's unfinished-work list:
 
@@ -88,7 +90,7 @@ Keep the full record of every finding in the ledger, in this form:
 
 For a cleanup, the scenario names the code and its cost to the reader, the evidence lists the reach paths ruled out or the simpler version, and the repair plan names the covering tests.
 
-Prioritize by reachable impact, not warning count, and keep IDs stable while a finding is open. A finding left open, or a repair that gets blocked or fails verification, stays on the tracker with its record. A report-only run stops here.
+Prioritize by reachable impact, not warning count, and keep IDs stable while a finding is open. A finding left open, or a repair that gets blocked or fails verification, stays on the tracker; keep its full record in the ledger. A report-only run stops here.
 
 ## 4. Repair
 
