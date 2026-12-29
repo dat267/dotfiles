@@ -1,12 +1,12 @@
 ---
 name: codebase-sweep
-description: Use for a file-by-file sweep of the codebase or an area with a ledger, applying the actions the user chooses (simplification, dead-code removal, a security or concurrency audit, one specific bug pattern, or the full audit) to every file. Do not use for a single diff review or one known bug.
+description: Use for a file-by-file sweep of the codebase or an area: apply the user's chosen action (simplification, dead-code removal, a security or concurrency audit, one specific bug pattern, or the full audit) to every file and keep a ledger. Do not use for a single diff review or one known bug.
 disable-model-invocation: true
 ---
 
 # Codebase sweep
 
-Apply one or more sweep actions to every file in scope. For each candidate finding, confirm it, then repair and verify it or record why it stays open.
+Apply one or more sweep actions to every file in scope. Confirm each candidate finding first, then repair and verify the confirmed findings or record why one stays open.
 
 A finding is either a **defect** (behavior is wrong) or a **cleanup** (dead code, simplification, design, or another non-defect change).
 
@@ -33,9 +33,9 @@ Keep a coverage ledger in a scratch file outside the repository. Give each in-sc
 
 Cover the codebase; do not sample it:
 
-- Split the files into slices by component, each small enough to read in full. Order slices by risk: trust boundaries, persistence, cancellation and shutdown, and churn hotspots first; then slices containing files touched by past fixes or recent changes. A larger codebase means more slices, not lighter reading.
-- Mark a row inspected only after you have read the whole file and applied every requested action that fits it. A search hit, listing, outline, analyzer warning, or partial read is not inspection. Trace values through callers, callees, and error paths.
-- Stop only when every row is inspected, unverified, or not applicable, or the budget runs out. Finding a few bugs or a clean-looking area is not a reason to stop.
+- Split the files into slices by component, each small enough to read in full. Order slices by risk, highest risk first: trust boundaries, persistence, cancellation and shutdown, and churn hotspots, then slices containing files touched by past fixes or recent changes. A larger codebase means more slices, not lighter reading.
+- Mark a row inspected only after you have read the whole file and applied every requested action that applies to it. A search hit, listing, outline, analyzer warning, or partial read is not inspection. Trace values through callers, callees, and error paths.
+- Stop only when all rows are inspected, unverified, or marked not applicable, or when the budget runs out. Finding a few bugs or a clean-looking area is not a reason to stop.
 - When the budget runs out, say so and leave the remaining rows pending. If a later run finds the ledger gone, redo the inventory and treat every file as pending; do not record findings already in the tracker a second time.
 
 ### Standard lenses
@@ -94,11 +94,11 @@ Prioritize by reachable impact, not warning count, and keep IDs stable while a f
 
 ## 4. Repair
 
-Repair ordinary findings without asking permission. Ask first when a repair would change a documented divergence, a public contract, or a trust policy, or needs a destructive action; record the finding as blocked and note the decision needed. Deleting tracked dead code is not destructive, since history restores it.
+Repair ordinary findings without asking permission. Ask first when a repair would change behavior the docs record as a deliberate divergence, a public contract, or a trust policy, or needs a destructive action; record the finding as blocked and note the decision needed. Deleting tracked dead code is not destructive, since history restores it.
 
 For each finding, in priority order:
 
-1. For a defect, add the smallest regression test at the public boundary that exercises the behavior and watch it fail for the intended reason before touching production code. A compile error or broken harness does not count. For a concurrency defect, use controlled handshakes, not sleeps. For a performance defect, keep the pre-change measurement and prefer a stable check over a wall-clock threshold.
+1. For a defect, add the smallest regression test that exercises the behavior through a public boundary, and watch it fail for the intended reason before touching production code. A compile error or broken harness does not count. For a concurrency defect, use controlled handshakes, not sleeps. For a performance defect, keep the pre-change measurement and prefer a stable check over a wall-clock threshold.
 2. For a cleanup, first make sure tests cover the behavior the change must keep; add a test that passes on the current code when they do not cover it.
 3. Change only what the evidence demands. Preserve documented invariants, byte and wire formats, ownership boundaries, and platform behavior. Touch nothing outside the finding, and never weaken a test to make it pass. A simplification leaves its covering tests unchanged.
 4. Run the new test for a defect, or the covering tests for a cleanup, and watch them pass; then run the nearby tests. For a defect, also run the matching controls and confirm the original reproduction is resolved. Confirm no intended behavior was lost.
