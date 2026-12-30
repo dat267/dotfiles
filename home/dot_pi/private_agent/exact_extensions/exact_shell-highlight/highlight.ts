@@ -1,28 +1,34 @@
 /**
- * bash-highlight/highlight.ts — format the bash tool call header with syntax
+ * shell-highlight/highlight.ts — format shell tool call headers with syntax
  * highlighting on the command.
  */
 
-export interface BashCallTheme {
+export interface ShellCallTheme {
 	fg(color: string, text: string): string;
 	bold(text: string): string;
 }
 
 export type HighlightFn = (code: string, lang: string) => string[];
 
-export interface BashCallArgs {
+export interface ShellCallArgs {
 	command?: unknown;
 	timeout?: unknown;
 }
 
-export function formatBashCall(
-	args: BashCallArgs | null | undefined,
-	theme: BashCallTheme,
+export interface ShellSpec {
+	prompt: string;
+	language: string;
+}
+
+export function formatShellCall(
+	args: ShellCallArgs | null | undefined,
+	theme: ShellCallTheme,
 	highlight: HighlightFn,
+	shell: ShellSpec,
 ): string {
 	const value = args?.command;
 	const command = typeof value === "string" ? value : value == null ? "" : null;
-	const prompt = theme.fg("toolTitle", theme.bold("$"));
+	const prompt = theme.fg("toolTitle", theme.bold(shell.prompt));
 
 	let display: string;
 	if (command === null) {
@@ -30,7 +36,7 @@ export function formatBashCall(
 	} else if (!command) {
 		display = theme.fg("toolOutput", "...");
 	} else {
-		display = highlight(command, "bash").join("\n");
+		display = highlight(command, shell.language).join("\n");
 	}
 
 	const timeout = args?.timeout;
