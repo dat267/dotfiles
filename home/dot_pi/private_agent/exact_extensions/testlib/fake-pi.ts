@@ -55,6 +55,7 @@ export interface FakePi {
 	tools: Record<string, any>;
 	entryRenderers: Record<string, any>;
 	messageRenderers: Record<string, any>;
+	toolRenderers: Array<any>;
 	/** Live view: first handler registered per event. */
 	handlers: Record<string, (event: unknown, ctx: unknown) => Promise<void>>;
 	runCommand: (name: string, args?: string) => Promise<void>;
@@ -84,6 +85,7 @@ export function makeFakePi(options: FakePiOptions = {}): FakePi {
 	const tools: Record<string, any> = {};
 	const entryRenderers: Record<string, any> = {};
 	const messageRenderers: Record<string, any> = {};
+	const toolRenderers: Array<any> = [];
 
 	const pi: any = {
 		on: (event: string, fn: (event: unknown, ctx: unknown) => Promise<void>) => {
@@ -116,6 +118,10 @@ export function makeFakePi(options: FakePiOptions = {}): FakePi {
 		registerMessageRenderer: (customType: string, fn: any) => {
 			messageRenderers[customType] = fn;
 			all.push({ kind: "messageRenderer", customType, fn });
+		},
+		registerToolRenderer: (resolver: any) => {
+			toolRenderers.push(resolver);
+			all.push({ kind: "toolRenderer", resolver });
 		},
 		getActiveTools: () => [...activeTools],
 		getAllTools: () => options.tools ?? [],
@@ -180,6 +186,7 @@ export function makeFakePi(options: FakePiOptions = {}): FakePi {
 		tools,
 		entryRenderers,
 		messageRenderers,
+		toolRenderers,
 		// Live view — a snapshot taken here would miss every handler the
 		// extension registers after makeFakePi returns.
 		get handlers() {
