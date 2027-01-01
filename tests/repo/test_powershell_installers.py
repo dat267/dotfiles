@@ -45,7 +45,7 @@ function global:winget {
 function global:python { 'Python 3.15.0' }
 function global:node { 'v24.0.0' }
 
-. '{utils}'
+. '__UTILS__'
 Install-Python
 Install-Node
 foreach ($id in $global:installed) { Write-Output ("INSTALL " + $id) }
@@ -59,7 +59,7 @@ class TestInstallerCommandsRun(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             harness = pathlib.Path(temp, "harness.ps1")
             utils = str(UTILS).replace("'", "''")
-            harness.write_text(HARNESS.format(utils=utils), newline="\n")
+            harness.write_text(HARNESS.replace("__UTILS__", utils), newline="\n")
             result = subprocess.run(
                 [shutil.which("pwsh"), "-NoProfile", "-File", str(harness)],
                 capture_output=True,
