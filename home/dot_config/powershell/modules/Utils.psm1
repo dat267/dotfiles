@@ -98,3 +98,106 @@ function global:ln { param([switch]$s, [string]$Target, [string]$Link) if ($s) {
 function global:cp { param([switch]$r, [switch]$f, [string]$Source, [string]$Destination) $opts = @{Path=$Source;Destination=$Destination}; if ($r) { $opts['Recurse'] = $true }; if ($f) { $opts['Force'] = $true }; Copy-Item @opts }
 function global:mv { param([string]$Source, [string]$Destination, [switch]$f) Move-Item -Path $Source -Destination $Destination -Force:$f }
 function global:rm { param([switch]$r, [switch]$f, [Parameter(ValueFromRemainingArguments=$true)][string[]]$Path) foreach ($p in $Path) { Remove-Item -Path $p -Recurse:$r -Force:$f -ErrorAction $(if ($f) {'SilentlyContinue'} else {'Continue'}) } }
+
+# --- Python and Node installers (winget) ---
+
+function global:Update-DotfilesProcessPath {
+    $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($entry in ($env:PATH -split ';')) {
+        if ($entry) { [void]$seen.Add($entry) }
+    }
+    foreach ($scope in @('Machine', 'User')) {
+        $value = [System.Environment]::GetEnvironmentVariable('Path', $scope)
+        if (-not $value) { continue }
+        foreach ($entry in ($value -split ';')) {
+            if ($entry -and $seen.Add($entry)) {
+                if ($env:PATH) { $env:PATH = $env:PATH + ';' + $entry }
+                else { $env:PATH = $entry }
+            }
+        }
+    }
+}
+
+function global:Get-DotfilesPythonPackageId {
+    $output = @()
+    try {
+        $output = & winget search --source winget --id Python.Python.3 --accept-source-agreements 2>$null
+    }
+    catch {
+        $output = @()
+    }
+    $best = $null
+    $bestMinor = -1
+    foreach ($line in $output) {
+        $match = [regex]::Match([string]$line, 'Python\.Python\.3\.(\d+)')
+        if ($match.Success) {
+            $minor = [int]$match.Groups[1].Value
+            if ($minor -gt $bestMinor) {
+                $bestMinor = $minor
+                $best = $match.Value
+            }
+        }
+    }
+    return $best
+}
+
+function global:Install-WingetPackage {
+    param([string]$Id)
+    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+        Write-Error "winget is not available. Install App Installer from the Microsoft Store first."
+        return $false
+    }
+    & winget install --id $Id --exact --source winget --accept-package-agreements --accept-source-agreements
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "winget install $Id failed (exit $LASTEXITCODE)."
+        return $false
+    }
+    Update-DotfilesProcessPath
+    return $true
+}
+
+function global:Install-Python {
+    $id = Get-DotfilesPythonPackageId
+    if (-not $id) {
+        Write-Error "Could not find a Python 3 package in winget."
+        return
+    }
+    if (-not (Install-WingetPackage $id)) { return }
+
+    $patterns = @()
+    if ($env:LOCALAPPDATA) { $patterns += "$env:LOCALAPPDATA\Programs\Python\Python3*\python.exe" }
+    if ($env:ProgramFiles) { $patterns += "$env:ProgramFiles\Python3*\python.exe" }
+    foreach ($pattern in $patterns) {
+        foreach ($exe in (Get-ChildItem -Path $pattern -ErrorAction SilentlyContinue)) {
+            $dir = Split-Path $exe.FullName -Parent
+            if ($env:PATH -notcontains $dir) { $env:PATH = $env:PATH + ';' + $dir }
+        }
+    }
+
+    $python = Get-Command python -ErrorAction SilentlyContinue
+    if ($python) {
+        Write-Host "Python installed: $(& python --version 2>&1)"
+    }
+    else {
+        Write-Host "Python installed. Open a new shell if 'python' is not on PATH yet."
+    }
+}
+
+function global:Install-Node {
+    if (-not (Install-WingetPackage 'OpenJS.NodeJS.LTS')) { return }
+
+    if ($env:ProgramFiles) {
+        $nodeDir = Join-Path $env:ProgramFiles 'nodejs'
+        if ((Test-Path $nodeDir) -and ($env:PATH -notcontains $nodeDir)) {
+            $env:PATH = $env:PATH + ';' + $nodeDir
+        }
+    }
+
+    $node = Get-Command node -ErrorAction SilentlyContinue
+    if ($node) {
+        Write-Host "Node installed: $(& node --version)"
+    }
+    else {
+        Write-Host "Node installed. Open a new shell if 'node' is not on PATH yet."
+    }
+}

@@ -20,6 +20,8 @@ The Windows installer always writes to `.\bin`. Move `bin\chezmoi.exe` to `$HOME
 
 Git is optional: chezmoi uses its built-in git when `git` is not on `PATH`.
 
+On Windows, `Install-Python` and `Install-Node` install those runtimes with winget and add them to the current session's `PATH`.
+
 Secrets are not in the repo. After the first apply, copy `auth.json` and any credential-store entries over by hand.
 
 ## What's included
