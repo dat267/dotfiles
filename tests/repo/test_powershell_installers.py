@@ -1,9 +1,7 @@
 """Check the PowerShell Install-Python and Install-Node commands."""
 
-import os
 import pathlib
 import shutil
-import stat
 import subprocess
 import tempfile
 import unittest
@@ -22,49 +20,35 @@ class TestInstallerCommandsPresent(unittest.TestCase):
         self.assertIn("Python.Python.3", text)
 
 
-def write_winget_stub(directory):
-    if os.name == "nt":
-        path = pathlib.Path(directory, "winget.cmd")
-        path.write_text(
-            "@echo off\r\n"
-            "if \"%1\"==\"search\" (\r\n"
-            "  echo Name Id Version Source\r\n"
-            "  echo Python 3.15 Python.Python.3.15 3.15.0 winget\r\n"
-            "  echo Python 3.9 Python.Python.3.9 3.9.0 winget\r\n"
-            "  exit /b 0\r\n"
-            ")\r\n"
-            "if \"%1\"==\"install\" (\r\n"
-            "  echo INSTALL %3\r\n"
-            "  exit /b 0\r\n"
-            ")\r\n"
-            "exit /b 1\r\n"
-        )
-        return path
-    path = pathlib.Path(directory, "winget")
-    path.write_text(
-        "#!/bin/sh\n"
-        "if [ \"$1\" = search ]; then\n"
-        "  echo 'Name Id Version Source'\n"
-        "  echo 'Python 3.15 Python.Python.3.15 3.15.0 winget'\n"
-        "  echo 'Python 3.9 Python.Python.3.9 3.9.0 winget'\n"
-        "  exit 0\n"
-        "fi\n"
-        "if [ \"$1\" = install ]; then\n"
-        "  while [ $# -gt 0 ]; do\n"
-        "    if [ \"$1\" = --id ]; then shift; echo \"INSTALL $1\"; exit 0; fi\n"
-        "    shift\n"
-        "  done\n"
-        "fi\n"
-        "exit 1\n"
-    )
-    path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-    return path
-
-
 HARNESS = """\
+$global:installed = @()
+
+function global:winget {
+    $all = @($args)
+    if ($all.Count -gt 0 -and $all[0] -eq 'search') {
+        Write-Output 'Name Id Version Source'
+        Write-Output 'Python 3.15 Python.Python.3.15 3.15.0 winget'
+        Write-Output 'Python 3.9 Python.Python.3.9 3.9.0 winget'
+        $global:LASTEXITCODE = 0
+        return
+    }
+    if ($all.Count -gt 0 -and $all[0] -eq 'install') {
+        for ($i = 0; $i -lt $all.Count - 1; $i++) {
+            if ($all[$i] -eq '--id') { $global:installed += $all[$i + 1] }
+        }
+        $global:LASTEXITCODE = 0
+        return
+    }
+    $global:LASTEXITCODE = 1
+}
+
+function global:python { 'Python 3.15.0' }
+function global:node { 'v24.0.0' }
+
 . '{utils}'
 Install-Python
 Install-Node
+foreach ($id in $global:installed) { Write-Output ("INSTALL " + $id) }
 'DONE'
 """
 
@@ -73,18 +57,14 @@ Install-Node
 class TestInstallerCommandsRun(unittest.TestCase):
     def test_installs_latest_python_and_node_lts(self):
         with tempfile.TemporaryDirectory() as temp:
-            write_winget_stub(temp)
             harness = pathlib.Path(temp, "harness.ps1")
             utils = str(UTILS).replace("'", "''")
-            harness.write_text(HARNESS.format(utils=utils))
-            env = dict(os.environ)
-            env["PATH"] = temp + os.pathsep + env.get("PATH", "")
+            harness.write_text(HARNESS.format(utils=utils), newline="\n")
             result = subprocess.run(
                 [shutil.which("pwsh"), "-NoProfile", "-File", str(harness)],
                 capture_output=True,
                 text=True,
                 timeout=60,
-                env=env,
             )
         self.assertEqual(result.returncode, 0, result.stderr[-800:])
         self.assertIn("INSTALL Python.Python.3.15", result.stdout)
